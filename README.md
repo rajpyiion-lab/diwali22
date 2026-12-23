@@ -1,6 +1,6 @@
 # Diwali Website
 
-A Diwali-themed website with multiplayer LAN game support.
+A Diwali-themed website and multiplayer LAN game.
 
 ## Run locally
 
