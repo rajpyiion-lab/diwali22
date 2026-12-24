@@ -1589,6 +1589,7 @@
     levelUpBanner?.classList.add("hidden-pane");
     koOverlay.classList.add("hidden");
     battleScoreboard.classList.remove("hidden");
+    document.body.classList.add("in-battle");
     document.getElementById("colorBar")?.classList.add("hidden");
     crackerDock.classList.add("battle-lock");
     if (!["rocket", "bomb", "bigbomb"].includes(selectedItem)) {
@@ -1762,6 +1763,7 @@
     battleModeBtn.classList.remove("active");
     battleModeBtn.setAttribute("aria-pressed", "false");
     battleScoreboard.classList.add("hidden");
+    document.body.classList.remove("in-battle");
     document.getElementById("colorBar")?.classList.remove("hidden");
     crackerDock.classList.remove("battle-lock");
     clearDockCooldownOverlays();
