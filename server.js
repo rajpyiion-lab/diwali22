@@ -20,6 +20,10 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
   ".zip": "application/zip",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
 };
 
 // Active multiplayer rooms: code -> { host, guest, clients: Map<playerId, res>, createdAt }

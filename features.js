@@ -22,6 +22,10 @@
     gu: {
       label: "GU",
       battleBtn: "યુદ્ધ",
+      familyBtn: "પરિવાર",
+      famHug: "🤗 ગળે મળો",
+      famSweet: "🍬 મીઠાઈ ખાવ",
+      famCelebrate: "✨ ઉજવણી",
       personBtn: "વ્યક્તિ",
       finaleBtn: "આતશબાજી",
       wishBtn: "શુભેચ્છા",
@@ -38,10 +42,82 @@
       charBoth: "👫 બંને",
       greetTitle: "શુભ દિવાળી!",
       greetMsg: "આ દિવાળી તમારા જીવનમાં ખુશી, સમૃદ્ધિ અને અનંત પ્રકાશ લાવે!",
+      wishTitle: "💌 વ્યક્તિગત દિવાળી શુભેચ્છા",
+      wishToPh: "નામ (દા.ત. રવિ, પ્રિયા, પરિવાર)",
+      wishFromPh: "તમારું નામ",
+      wishMsgPh: "તમારો દિવાળી સંદેશ (વૈકલ્પિક)...",
+      wishFireBtn: "🎆 આકાશમાં નામ ફોડો!",
+      wishSaveBtn: "📸 કાર્ડ PNG સાચવો",
+      sbOrange: "કેસરી",
+      sbBlue: "વાદળી",
+      pauseTitle: "⏸ વિરામ",
+      pauseSub: "યુદ્ધ થોભ્યું છે. વિકલ્પ પસંદ કરો:",
+      resumeBtn: "▶ ચાલુ રાખો",
+      restartBtn: "🔄 ફરી શરૂ કરો",
+      exitBtn: "✕ બહાર નીકળો",
+      exitPlainBtn: "બહાર",
+      helpTitle: "❓ કેવી રીતે રમવું",
+      helpPcMove: "PC હલનચલન: Arrow Keys અથવા W A S D",
+      helpPcAim: "PC નિશાન & ફાયર: Right-Click દબાવીને રાખો, છોડો એટલે ફાયર! (1/2/3 હથિયાર બદલો)",
+      helpMobMove: "મોબાઈલ હલનચલન: ડાબી બાજુનું ગોલ્ડ Joystick",
+      helpMobFire: "મોબાઈલ ફાયર: સ્ક્રીન પર આંગળી ખેંચીને નિશાન લો અથવા 🔥 Fire દબાવો!",
+      helpCharge: "ચાર્જ: 5 રોકેટ (10s રિલોડ) • બોમ્બ (3.5s) • મહાબોમ્બ (8.5s)",
+      gotItBtn: "બરાબર!",
+      setupTitle: "⚔️ ટીમ યુદ્ધ",
+      setupDesc: "બધા પાસે 200 હેલ્થ (HP) છે. સામેની ટીમને હરાવો!",
+      nameLabel: "તમારું નામ",
+      namePh: "નામ લખો (દા.ત. રાહુલ, પ્રિયા)",
+      profProgress: "લેવલ પ્રગતિ",
+      profPlayer: "પ્લેયર",
+      profLevel: "લેવલ",
+      profRank: "રેન્ક",
+      profStreak: "સ્ટ્રીક",
+      profWins: "જીતેલા મેચ",
+      profNext: "આગલું લેવલ",
+      profMoreWin: "વધુ જીત",
+      profMaxRank: "મહત્તમ રેન્ક",
+      profMaxTitle: "👑 અલ્ટીમેટ ચેમ્પિયન!",
+      profAutoTheme: "ઓટો થીમ",
+      profMaxTheme: "🏆 બધી થીમ અનલોક!",
+      arenaLabel: "એરેના ડિઝાઇન",
+      arenaPalace: "🏰 રાજમહેલ",
+      arenaVillage: "🏘️ ગુજરાતી ગામ",
+      arenaRiverfront: "🌊 રિવરફ્રન્ટ ઘાટ",
+      modeLabel: "મોડ",
+      modeBot: "🤖 બોટ સાથે",
+      modeMulti: "🌐 2-ડિવાઇસ ઓનલાઇન",
+      teamLabel: "તમારી ટીમ પસંદ કરો",
+      teamOrange: "🟠 કેસરી ટીમ",
+      teamBlue: "🔵 વાદળી ટીમ",
+      charLabel: "પાત્ર પસંદ કરો",
+      sizeLabel: "ટીમનું કદ (3માંથી 2 રાઉન્ડ)",
+      controlsHint: "1 = રોકેટ • 2 = બોમ્બ • 3 = મહાબોમ્બ • Right-Click = એમ અસિસ્ટ",
+      startBtn: "⚔️ શરૂ કરો",
+      cancelBtn: "રદ કરો",
+      hostRoomBtn: "🏠 રૂમ બનાવો (કેસરી)",
+      orJoin: "અથવા મિત્ર સાથે જોડાઓ",
+      joinCodePh: "4-અંકનો કોડ",
+      joinRoomBtn: "જોડાઓ (વાદળી)",
+      roomWifiHint: "બંને ડિવાઇસ એક જ Wi-Fi પર હોવા જોઈએ!",
+      roomCodeLabel: "આ કોડ તમારા બીજા ડિવાઇસમાં નાખો:",
+      rematchBtn: "🔄 ફરી રમો",
+      koTitle: "બૂમ! K.O.!",
+      koSub: "મહા બોમ્બ ફૂટી ગયો!",
+      respawnBtn: "✨ ફરી ઊભા થાઓ",
+      tutTitle: "🪔 ઝડપી માર્ગદર્શિકા",
+      tut1: "કોઠી, ચકડી, રોકેટ અને સ્કાય શૉટ ફોડવા ગમે ત્યાં ટૅપ કરો",
+      tut2: "સળગતા દીવડાનો રંગ બદલવા તેના પર ફરી ટૅપ કરો!",
+      tut3: "નીચેથી ફટાકડાના રંગ અને રાત/સાંજ • મહેલ/ગામ બદલો",
+      tut4: "યુદ્ધ રમો (1/2/3 કી, Right-Click/Drag એમ અસિસ્ટ, 2-ડિવાઇસ Wi-Fi!)",
+      tutCloseBtn: "સમજાઈ ગયું! 🎉",
     },
     hi: {
       label: "HI",
       battleBtn: "युद्ध",
+      familyBtn: "परिवार",
+      famHug: "🤗 गले मिलो",
+      famSweet: "🍬 मिठाई खाएँ",
+      famCelebrate: "✨ उत्सव",
       personBtn: "व्यक्ति",
       finaleBtn: "आतिशबाजी",
       wishBtn: "शुभकामना",
@@ -58,10 +134,82 @@
       charBoth: "👫 दोनों",
       greetTitle: "शुभ दीपावली!",
       greetMsg: "यह दीपावली आपके जीवन में खुशियां, सुख-समृद्धि और उजाला लेकर आए!",
+      wishTitle: "💌 व्यक्तिगत दिवाली शुभकामना",
+      wishToPh: "नाम (जैसे रवि, प्रिया, परिवार)",
+      wishFromPh: "आपका नाम",
+      wishMsgPh: "आपका दिवाली संदेश (वैकल्पिक)...",
+      wishFireBtn: "🎆 आसमान में नाम छोड़ें!",
+      wishSaveBtn: "📸 कार्ड PNG सेव करें",
+      sbOrange: "केसरिया",
+      sbBlue: "नीला",
+      pauseTitle: "⏸ रुका हुआ",
+      pauseSub: "युद्ध रुका है। विकल्प चुनें:",
+      resumeBtn: "▶ जारी रखें",
+      restartBtn: "🔄 फिर शुरू करें",
+      exitBtn: "✕ बाहर निकलें",
+      exitPlainBtn: "बाहर",
+      helpTitle: "❓ कैसे खेलें",
+      helpPcMove: "PC चाल: Arrow Keys या W A S D",
+      helpPcAim: "PC निशाना & फायर: Right-Click दबाएँ, छोड़ें तो फायर! (1/2/3 हथियार बदलें)",
+      helpMobMove: "मोबाइल चाल: बाईं ओर गोल्ड Joystick",
+      helpMobFire: "मोबाइल फायर: स्क्रीन पर उँगली खींचकर निशाना लगाएँ या 🔥 Fire दबाएँ!",
+      helpCharge: "चार्ज: 5 रॉकेट (10s रीलोड) • बम (3.5s) • महाबम (8.5s)",
+      gotItBtn: "समझ गया!",
+      setupTitle: "⚔️ टीम युद्ध",
+      setupDesc: "सभी के पास 200 हेल्थ (HP) है। सामने वाली टीम को हराएँ!",
+      nameLabel: "आपका नाम",
+      namePh: "नाम लिखें (जैसे राहुल, प्रिया)",
+      profProgress: "लेवल प्रगति",
+      profPlayer: "खिलाड़ी",
+      profLevel: "लेवल",
+      profRank: "रैंक",
+      profStreak: "स्ट्रीक",
+      profWins: "जीते मैच",
+      profNext: "अगला लेवल",
+      profMoreWin: "और जीत",
+      profMaxRank: "अधिकतम रैंक",
+      profMaxTitle: "👑 अल्टीमेट चैंपियन!",
+      profAutoTheme: "ऑटो थीम",
+      profMaxTheme: "🏆 सभी थीम अनलॉक!",
+      arenaLabel: "एरेना डिज़ाइन",
+      arenaPalace: "🏰 राजमहल",
+      arenaVillage: "🏘️ गुजराती गाँव",
+      arenaRiverfront: "🌊 रिवरफ्रंट घाट",
+      modeLabel: "मोड",
+      modeBot: "🤖 बॉट के साथ",
+      modeMulti: "🌐 2-डिवाइस ऑनलाइन",
+      teamLabel: "अपनी टीम चुनें",
+      teamOrange: "🟠 केसरिया टीम",
+      teamBlue: "🔵 नीली टीम",
+      charLabel: "पात्र चुनें",
+      sizeLabel: "टीम आकार (3 में से 2 राउंड)",
+      controlsHint: "1 = रॉकेट • 2 = बम • 3 = महाबम • Right-Click = एम असिस्ट",
+      startBtn: "⚔️ शुरू करें",
+      cancelBtn: "रद्द करें",
+      hostRoomBtn: "🏠 रूम बनाएँ (केसरिया)",
+      orJoin: "या दोस्त से जुड़ें",
+      joinCodePh: "4-अंक कोड",
+      joinRoomBtn: "जुड़ें (नीला)",
+      roomWifiHint: "दोनों डिवाइस एक ही Wi-Fi पर होने चाहिए!",
+      roomCodeLabel: "यह कोड अपने दूसरे डिवाइस में डालें:",
+      rematchBtn: "🔄 फिर खेलें",
+      koTitle: "बूम! K.O.!",
+      koSub: "महाबम फट गया!",
+      respawnBtn: "✨ फिर खड़े हों",
+      tutTitle: "🪔 त्वरित गाइड",
+      tut1: "कोठी, चकड़ी, रॉकेट और स्काईशॉट चलाने के लिए कहीं भी टैप करें",
+      tut2: "जलते दीये का रंग बदलने के लिए उस पर फिर टैप करें!",
+      tut3: "नीचे से पटाखे के रंग और रात/शाम • महल/गाँव बदलें",
+      tut4: "युद्ध खेलें (1/2/3 की, Right-Click/Drag एम असिस्ट, 2-डिवाइस Wi-Fi!)",
+      tutCloseBtn: "समझ गया! 🎉",
     },
     en: {
       label: "EN",
       battleBtn: "Battle",
+      familyBtn: "Family",
+      famHug: "🤗 Hug",
+      famSweet: "🍬 Share Sweets",
+      famCelebrate: "✨ Celebrate",
       personBtn: "Walk",
       finaleBtn: "Finale",
       wishBtn: "Wish",
@@ -78,6 +226,74 @@
       charBoth: "👫 Both",
       greetTitle: "Happy Diwali!",
       greetMsg: "May your life shine bright with happiness, peace, and endless light!",
+      wishTitle: "💌 Personalized Diwali Wish",
+      wishToPh: "Name (e.g. Ravi, Priya, Family)",
+      wishFromPh: "From (Your Name)",
+      wishMsgPh: "Custom Diwali message (optional)...",
+      wishFireBtn: "🎆 Fire Name in Sky!",
+      wishSaveBtn: "📸 Save Card PNG",
+      sbOrange: "ORANGE",
+      sbBlue: "BLUE",
+      pauseTitle: "⏸ Paused",
+      pauseSub: "Battle is paused. Choose an option:",
+      resumeBtn: "▶ Resume",
+      restartBtn: "🔄 Restart",
+      exitBtn: "✕ Exit",
+      exitPlainBtn: "Exit",
+      helpTitle: "❓ How to Play",
+      helpPcMove: "PC Move: Arrow Keys or W A S D",
+      helpPcAim: "PC Aim & Fire: Hold Right-Click to aim assist, release to shoot! (Keys 1/2/3 switch weapons)",
+      helpMobMove: "Mobile Move: Left-thumb gold Joystick",
+      helpMobFire: "Mobile Fire: Drag finger on screen to aim & lift to fire — or tap 🔥 Fire!",
+      helpCharge: "Charge: 5 Rockets (10s reload) • Bomb (3.5s) • Mahabomb (8.5s)",
+      gotItBtn: "Got it!",
+      setupTitle: "⚔️ Team Battle",
+      setupDesc: "Everyone has 200 HP. Defeat the enemy team!",
+      nameLabel: "Character Name",
+      namePh: "Enter name (e.g. Rahul, Priya)",
+      profProgress: "Level Progress",
+      profPlayer: "Player",
+      profLevel: "Level",
+      profRank: "Rank",
+      profStreak: "Streak",
+      profWins: "Matches Won",
+      profNext: "Next Level",
+      profMoreWin: "more win",
+      profMaxRank: "MAX RANK",
+      profMaxTitle: "👑 Ultimate Champion!",
+      profAutoTheme: "Auto Theme",
+      profMaxTheme: "🏆 Max Theme Unlocked!",
+      arenaLabel: "Arena Design",
+      arenaPalace: "🏰 Royal Palace",
+      arenaVillage: "🏘️ Gujarati Village",
+      arenaRiverfront: "🌊 Riverfront Ghat",
+      modeLabel: "Mode",
+      modeBot: "🤖 vs Bot",
+      modeMulti: "🌐 2-Device Online",
+      teamLabel: "Pick Team",
+      teamOrange: "🟠 Orange Team",
+      teamBlue: "🔵 Blue Team",
+      charLabel: "Character",
+      sizeLabel: "Team Size (Best of 3 Rounds)",
+      controlsHint: "1 = Rocket • 2 = Bomb • 3 = Mahabomb • Right-Click = Aim Assist",
+      startBtn: "⚔️ Start",
+      cancelBtn: "Cancel",
+      hostRoomBtn: "🏠 Create Room (Orange)",
+      orJoin: "OR JOIN FRIEND",
+      joinCodePh: "4-digit code",
+      joinRoomBtn: "Join (Blue)",
+      roomWifiHint: "Both devices must be on the same Wi-Fi!",
+      roomCodeLabel: "Share this code on your 2nd device:",
+      rematchBtn: "🔄 Rematch",
+      koTitle: "BOOM! K.O.!",
+      koSub: "You got blasted by the Big Bomb!",
+      respawnBtn: "✨ Respawn",
+      tutTitle: "🪔 Quick Guide",
+      tut1: "Tap anywhere to fire Kothi, Chakadi, Rocket & SkyShot",
+      tut2: "Tap a lit Diya again to paint its color!",
+      tut3: "Pick firework colors & Sunset/Night • Village/Palace above the dock",
+      tut4: "Try Battle (keys 1/2/3, Right-Click/Drag Aim Assist, 2-Device Wi-Fi!)",
+      tutCloseBtn: "Got it! 🎉",
     },
   };
 
@@ -277,6 +493,11 @@
     }
   }
 
+  window.diwaliT = (key) => {
+    const dict = I18N[state.lang] || I18N.gu;
+    return dict[key] ?? I18N.en[key] ?? key;
+  };
+
   function applyLang(lang) {
     const dict = I18N[lang] || I18N.gu;
     state.lang = lang;
@@ -286,11 +507,17 @@
       const k = el.getAttribute("data-i18n");
       if (dict[k]) el.textContent = dict[k];
     });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-placeholder");
+      if (dict[k]) el.setAttribute("placeholder", dict[k]);
+    });
     syncSceneLabels();
     if (gpTitle) gpTitle.textContent = dict.greetTitle;
     if (!greetMsgInput || !greetMsgInput.value.trim()) {
       if (gpMsg) gpMsg.textContent = dict.greetMsg;
     }
+    if (typeof updateWishPreview === "function") updateWishPreview();
+    if (typeof window.onDiwaliLangChange === "function") window.onDiwaliLangChange(lang);
     saveState();
   }
 
@@ -483,16 +710,25 @@
   const mp3FileInput = document.getElementById("mp3FileInput");
   const stopMusicBtn = document.getElementById("stopMusicBtn");
 
+  const ytBarPlayBtn = document.getElementById("ytBarPlayBtn");
+  const prevYtBtn = document.getElementById("prevYtBtn");
+  const nextYtBtn = document.getElementById("nextYtBtn");
+  const apbTrackName = document.getElementById("apbTrackName");
+  const musicVolSlider = document.getElementById("musicVolSlider");
+
   function syncMusicUI(track, playing, total = 0) {
     if (musicBtn) musicBtn.setAttribute("aria-pressed", String(playing));
     if (musicIcon) musicIcon.textContent = playing ? "🎶" : "🎵";
+    if (ytBarPlayBtn) ytBarPlayBtn.textContent = playing ? "⏸" : "▶";
     if (musicBar) musicBar.classList.toggle("hidden", !playing && total === 0);
     if (track && total > 0) {
       if (musicTrackNum) musicTrackNum.textContent = `${track.id}/${total}`;
       if (musicTrackName) musicTrackName.textContent = track.name;
+      if (apbTrackName) apbTrackName.textContent = playing ? `🎶 ${track.name}` : track.name;
     } else {
       if (musicTrackNum) musicTrackNum.textContent = "0/0";
       if (musicTrackName) musicTrackName.textContent = "Tap ＋ to add MP3";
+      if (apbTrackName) apbTrackName.textContent = "No song • Tap ＋ MP3";
     }
   }
 
@@ -511,170 +747,56 @@
     });
   }
 
-  // --- YouTube Auto-Repeat Diwali Music Player (https://youtu.be/quUlZWLl8BY) ---
-  const YT_VIDEO_ID = "quUlZWLl8BY";
-  const ytMusicCard = document.getElementById("ytMusicCard");
-  const ytMusicStatus = document.getElementById("ytMusicStatus");
-  const ytTogglePlayBtn = document.getElementById("ytTogglePlayBtn");
-  const ytCloseBtn = document.getElementById("ytCloseBtn");
-  const ytBarPlayBtn = document.getElementById("ytBarPlayBtn");
-  const prevYtBtn = document.getElementById("prevYtBtn");
-  const nextYtBtn = document.getElementById("nextYtBtn");
-  const apbTrackName = document.getElementById("apbTrackName");
-  const musicVolSlider = document.getElementById("musicVolSlider");
+  // Current default song removed — player controls ready for user's own MP3 songs!
+  function applyMusicVolume() {
+    const vol = musicVolSlider ? Number(musicVolSlider.value) / 100 : 0.7;
+    window.festivalAudio?.setMusicVolume?.(vol);
+  }
+  applyMusicVolume();
 
-  let ytPlayer = null;
-  let ytReady = false;
-  let ytPlaying = false;
-  let ytWantPlay = false;
-
-  function syncYtUI(playing) {
-    ytPlaying = playing;
-    if (musicBtn) musicBtn.setAttribute("aria-pressed", String(playing));
-    if (musicIcon) musicIcon.textContent = playing ? "🎶" : "🎵";
-    if (ytTogglePlayBtn) ytTogglePlayBtn.textContent = playing ? "⏸" : "▶";
-    if (ytBarPlayBtn) ytBarPlayBtn.textContent = playing ? "⏸" : "▶";
-    if (apbTrackName) apbTrackName.textContent = playing ? "Diwali Instrumental (Loop)" : "Diwali Instrumental";
+  if (musicVolSlider) {
+    musicVolSlider.addEventListener("input", applyMusicVolume);
   }
 
-  function applyYtVolume() {
-    const vol = musicVolSlider ? Number(musicVolSlider.value) : 70;
-    if (ytPlayer && ytReady) {
-      try { ytPlayer.setVolume(vol); } catch {}
+  async function toggleCustomMusic() {
+    const fa = window.festivalAudio;
+    if (!fa || fa.getPlaylist().length === 0) {
+      toast("🎵 No song loaded — tap ＋ to add your MP3!", 2400);
+      return;
     }
+    applyMusicVolume();
+    const playing = await fa.toggleMusic();
+    syncMusicUI(fa.getCurrentTrack(), playing, fa.getPlaylist().length);
   }
 
   if (ytBarPlayBtn) {
-    ytBarPlayBtn.addEventListener("click", () => {
-      if (ytPlaying) pauseYt();
-      else openAndPlayYt();
-    });
+    ytBarPlayBtn.addEventListener("click", toggleCustomMusic);
   }
   if (prevYtBtn) {
-    prevYtBtn.addEventListener("click", () => {
-      if (ytPlayer && ytReady) {
-        try { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); syncYtUI(true); } catch {}
-      } else openAndPlayYt();
+    prevYtBtn.addEventListener("click", async () => {
+      const fa = window.festivalAudio;
+      if (!fa || fa.getPlaylist().length === 0) {
+        toast("🎵 No song loaded — tap ＋ to add your MP3!", 2200);
+        return;
+      }
+      const tr = await fa.prevTrack();
+      if (tr) syncMusicUI(tr, fa.musicPlaying, fa.getPlaylist().length);
     });
   }
   if (nextYtBtn) {
-    nextYtBtn.addEventListener("click", () => {
-      if (ytPlayer && ytReady) {
-        try { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); syncYtUI(true); } catch {}
-      } else openAndPlayYt();
-    });
-  }
-  if (musicVolSlider) {
-    musicVolSlider.addEventListener("input", applyYtVolume);
-  }
-
-  function createYtPlayer() {
-    if (ytPlayer || !window.YT || !window.YT.Player || !document.getElementById("ytPlayer")) return;
-    ytPlayer = new window.YT.Player("ytPlayer", {
-      height: "135",
-      width: "240",
-      videoId: YT_VIDEO_ID,
-      playerVars: {
-        autoplay: 0,
-        loop: 1,
-        playlist: YT_VIDEO_ID, // required by YouTube API for looping
-        controls: 1,
-        modestbranding: 1,
-        rel: 0,
-        playsinline: 1,
-      },
-      events: {
-        onReady: () => {
-          ytReady = true;
-          if (ytWantPlay) {
-            try {
-              applyYtVolume();
-              ytPlayer.playVideo();
-            } catch {}
-          }
-        },
-        onStateChange: (ev) => {
-          if (ev.data === window.YT.PlayerState.PLAYING) {
-            syncYtUI(true);
-            if (ytMusicStatus) ytMusicStatus.textContent = "🎶 Playing (Auto-Repeat)";
-          } else if (ev.data === window.YT.PlayerState.PAUSED) {
-            syncYtUI(false);
-            if (ytMusicStatus) ytMusicStatus.textContent = "⏸ Paused (Auto-Repeat)";
-          } else if (ev.data === window.YT.PlayerState.ENDED) {
-            // Guaranteed auto-repeat when the song finishes!
-            try {
-              ytPlayer.seekTo(0, true);
-              ytPlayer.playVideo();
-            } catch {}
-          }
-        },
-        onError: () => {
-          if (ytMusicStatus) ytMusicStatus.textContent = "⚠️ Embed blocked";
-          toast("⚠️ This YouTube video cannot embed here — check internet or tap ＋ MP3!", 4000);
-        },
-      },
-    });
-  }
-
-  window.onYouTubeIframeAPIReady = () => createYtPlayer();
-  if (window.YT && window.YT.Player) createYtPlayer();
-
-  function openAndPlayYt() {
-    if (ytMusicCard) ytMusicCard.classList.remove("hidden");
-    ytWantPlay = true;
-    if (!ytPlayer) {
-      createYtPlayer();
-      toast("🎶 Loading Diwali music (Auto-Repeat ON)...", 2400);
-      return;
-    }
-    if (ytReady) {
-      try {
-        applyYtVolume();
-        ytPlayer.playVideo();
-        syncYtUI(true);
-      } catch {}
-    }
-  }
-
-  function pauseYt() {
-    ytWantPlay = false;
-    if (ytPlayer && ytReady) {
-      try { ytPlayer.pauseVideo(); } catch {}
-    }
-    syncYtUI(false);
-  }
-
-  if (ytTogglePlayBtn) {
-    ytTogglePlayBtn.addEventListener("click", () => {
-      if (ytPlaying) pauseYt();
-      else openAndPlayYt();
-    });
-  }
-  if (ytCloseBtn) {
-    ytCloseBtn.addEventListener("click", () => {
-      pauseYt();
-      if (ytMusicCard) ytMusicCard.classList.add("hidden");
-    });
-  }
-
-  // Start the YouTube song automatically when entering the festival!
-  if (enterBtn) {
-    enterBtn.addEventListener("click", () => {
-      openAndPlayYt();
+    nextYtBtn.addEventListener("click", async () => {
+      const fa = window.festivalAudio;
+      if (!fa || fa.getPlaylist().length === 0) {
+        toast("🎵 No song loaded — tap ＋ to add your MP3!", 2200);
+        return;
+      }
+      const tr = await fa.nextTrack();
+      if (tr) syncMusicUI(tr, fa.musicPlaying, fa.getPlaylist().length);
     });
   }
 
   if (musicBtn) {
-    musicBtn.addEventListener("click", () => {
-      if (ytMusicCard && ytMusicCard.classList.contains("hidden")) {
-        openAndPlayYt();
-      } else if (ytPlaying) {
-        pauseYt();
-        toast("🎵 Music paused", 1500);
-      } else {
-        openAndPlayYt();
-      }
-    });
+    musicBtn.addEventListener("click", toggleCustomMusic);
   }
 
   if (prevTrackBtn) {
@@ -771,7 +893,6 @@
 
   if (addPlaylistBtn && mp3FileInput) {
     addPlaylistBtn.addEventListener("click", () => {
-      pauseYt();
       mp3FileInput.click();
     });
   }

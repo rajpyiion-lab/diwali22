@@ -24,6 +24,8 @@
   const saffronHpText = document.getElementById("saffronHpText");
   const cyanHpText = document.getElementById("cyanHpText");
   const matchClockEl = document.getElementById("matchClock");
+  const roundLabelEl = document.getElementById("roundLabel");
+  const seriesScoreEl = document.getElementById("seriesScore");
   const battleDurationText = document.getElementById("battleDurationText");
   const battleCountdownEl = document.getElementById("battleCountdown");
   const battlePauseBtn = document.getElementById("battlePauseBtn");
@@ -43,11 +45,22 @@
   const battleEndEmoji = document.getElementById("battleEndEmoji");
   const battleEndTitle = document.getElementById("battleEndTitle");
   const battleEndSub = document.getElementById("battleEndSub");
+  const levelUpBanner = document.getElementById("levelUpBanner");
   const autoRestartText = document.getElementById("autoRestartText");
+  const profPlayerName = document.getElementById("profPlayerName");
+  const profLevelBadge = document.getElementById("profLevelBadge");
+  const profRankBadge = document.getElementById("profRankBadge");
+  const profStreakText = document.getElementById("profStreakText");
+  const profProgressCount = document.getElementById("profProgressCount");
+  const profProgressFill = document.getElementById("profProgressFill");
+  const profTotalWins = document.getElementById("profTotalWins");
+  const profNextLevel = document.getElementById("profNextLevel");
+  const arenaLevelStatus = document.getElementById("arenaLevelStatus");
   const rematchBtn = document.getElementById("rematchBtn");
   const closeBattleEndBtn = document.getElementById("closeBattleEndBtn");
   const teamChoiceBtns = Array.from(document.querySelectorAll("#teamPickChoices .choice-btn"));
   const sizeChoiceBtns = Array.from(document.querySelectorAll("#sizePickChoices .choice-btn"));
+  const arenaChoiceBtns = Array.from(document.querySelectorAll("#arenaPickChoices .choice-btn"));
   const modeChoiceBtns = Array.from(document.querySelectorAll("#modePickChoices .choice-btn"));
   const botSetupPane = document.getElementById("botSetupPane");
   const multiSetupPane = document.getElementById("multiSetupPane");
@@ -142,11 +155,26 @@
   let personMode = false;
   let personCharMode = "boy"; // "boy" | "girl" | "both"
   let battlePlayerChar = "boy"; // "boy" | "girl"
+  const VALID_ARENAS = ["palace", "village", "riverfront"];
+  const savedArena = localStorage.getItem("diwali_battle_arena_v1");
+  let battleArena = VALID_ARENAS.includes(savedArena) ? savedArena : "palace";
+  arenaChoiceBtns.forEach((b) => b.classList.toggle("active", b.dataset.arena === battleArena));
+  function isBattlePreviewOpen() {
+    return Boolean(battleSetupOverlay && !battleSetupOverlay.classList.contains("hidden"));
+  }
+  function getArenaKey() {
+    if (battleMode || isBattlePreviewOpen()) return battleArena;
+    return window.diwaliSettings && window.diwaliSettings.bgStyle === "village" ? "village" : "palace";
+  }
+  function isVillageScene() {
+    return getArenaKey() === "village";
+  }
   let customPlayerName = (localStorage.getItem("diwali_player_name") || "").trim();
   if (playerNameInput && customPlayerName) playerNameInput.value = customPlayerName;
   playerNameInput?.addEventListener("input", () => {
     customPlayerName = playerNameInput.value.trim().slice(0, 14);
     try { localStorage.setItem("diwali_player_name", customPlayerName); } catch {}
+    renderPlayerProfile();
   });
   const keysHeld = new Set();
   const person = {
@@ -214,6 +242,11 @@
   let battlePaused = false;
   let battleCountdownTimer = null;
   let battleElapsed = 0;
+  // Best-of-3 Round Series state (first to 2 wins takes the match!)
+  let saffronWins = 0;
+  let cyanWins = 0;
+  let matchRound = 1;
+  let matchOver = false;
   let battlePlayerTeam = "saffron";
   let battleTeamSize = 1; // Simple 1 vs 1 default so it's immediately clear!
   let fighters = [];
@@ -283,6 +316,7 @@
     // Keep Rangoli & labels cleanly lifted above the compact bottom dock!
     rangoliY = horizonY + (height - horizonY) * 0.34;
     rangoliRadius = Math.max(52, Math.min(108, width * 0.1, (height - horizonY) * 0.38));
+    window.familyMilan?.setLayout({ width, height, horizonY, rangoliX, rangoliY, rangoliR: rangoliRadius });
 
     buildHeaderDecor();
     buildStars();
@@ -1051,9 +1085,120 @@
     }, 5500);
   }
 
+  // --- Player Level Up & Rank System (persistent localStorage profile) ---
+  const PROFILE_LS_KEY = "diwali_battle_profile_v1";
+  const RANK_TABLE = [
+    { level: 1, minWins: 0, rank: "Beginner", icon: "🌱" },
+    { level: 2, minWins: 2, rank: "Beginner", icon: "🌱" },
+    { level: 3, minWins: 4, rank: "Bronze", icon: "🥉" },
+    { level: 4, minWins: 6, rank: "Bronze", icon: "🥉" },
+    { level: 5, minWins: 8, rank: "Silver", icon: "🥈" },
+    { level: 6, minWins: 10, rank: "Silver", icon: "🥈" },
+    { level: 7, minWins: 12, rank: "Gold", icon: "🥇" },
+    { level: 8, minWins: 14, rank: "Gold", icon: "🥇" },
+    { level: 9, minWins: 16, rank: "Champion", icon: "🏆" },
+  ];
+  function loadBattleProfile() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PROFILE_LS_KEY) || "{}");
+      return {
+        wins: Math.max(0, Number(raw.wins) || 0),
+        losses: Math.max(0, Number(raw.losses) || 0),
+        streak: Math.max(0, Number(raw.streak) || 0),
+      };
+    } catch {
+      return { wins: 0, losses: 0, streak: 0 };
+    }
+  }
+  let battleProfile = loadBattleProfile();
+  function saveBattleProfile() {
+    try {
+      localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(battleProfile));
+    } catch {}
+  }
+  function getRankInfo(wins) {
+    let cur = RANK_TABLE[0];
+    for (let i = 0; i < RANK_TABLE.length; i++) {
+      if (wins >= RANK_TABLE[i].minWins) cur = RANK_TABLE[i];
+    }
+    const isMax = cur.level >= RANK_TABLE[RANK_TABLE.length - 1].level;
+    const progress = isMax ? 2 : Math.max(0, wins - cur.minWins);
+    const needed = isMax ? 0 : Math.max(0, 2 - progress);
+    return {
+      level: cur.level,
+      rank: cur.rank,
+      icon: cur.icon,
+      isMax,
+      progress,
+      needed,
+      pct: isMax ? 100 : Math.round((progress / 2) * 100),
+    };
+  }
+  // Level-Up Arena Decorations unlocked automatically as the player levels up!
+  const ARENA_DECORATIONS = [
+    { level: 1, icon: "🪔", name: "Base Lamps" },
+    { level: 2, icon: "🎊", name: "Side Torans" },
+    { level: 3, icon: "🏮", name: "Kandils" },
+    { level: 4, icon: "🌸", name: "Petal Shower" },
+    { level: 5, icon: "✨", name: "Rangoli Halo" },
+    { level: 6, icon: "🎆", name: "Sparklers" },
+    { level: 7, icon: "👑", name: "Sky Canopy" },
+    { level: 8, icon: "🦚", name: "Royal Glow" },
+    { level: 9, icon: "🏆", name: "Champion Crown" },
+  ];
+  // One clean standalone theme per map per level — NO sub-options to pick inside each place!
+  function getArenaLevel() {
+    return getRankInfo(battleProfile.wins).level;
+  }
+
+  function renderPlayerProfile() {
+    const tr = (k, fb) => (typeof window.diwaliT === "function" ? window.diwaliT(k) : fb);
+    const info = getRankInfo(battleProfile.wins);
+    const activeLv = info.level;
+    const pName = customPlayerName || "YOU";
+    if (profPlayerName) profPlayerName.textContent = `🏆 ${tr("profPlayer", "Player")}: ${pName}`;
+    if (profLevelBadge) profLevelBadge.textContent = `⭐ ${tr("profLevel", "Level")} ${info.level}`;
+    if (profRankBadge) profRankBadge.textContent = `${info.icon} ${tr("profRank", "Rank")}: ${info.rank}`;
+    if (profStreakText) profStreakText.textContent = `🔥 ${tr("profStreak", "Streak")}: ${battleProfile.streak}`;
+    if (profProgressCount) {
+      profProgressCount.textContent = info.isMax
+        ? tr("profMaxRank", "MAX RANK")
+        : `${info.progress}/2`;
+    }
+    if (profProgressFill) profProgressFill.style.width = `${info.pct}%`;
+    if (profTotalWins) profTotalWins.textContent = `${tr("profWins", "Matches Won")}: ${battleProfile.wins}`;
+    if (profNextLevel) {
+      profNextLevel.textContent = info.isMax
+        ? tr("profMaxTitle", "👑 Ultimate Champion!")
+        : `${tr("profNext", "Next Level")}: ${info.needed} ${tr("profMoreWin", "more win")}`;
+    }
+    const currentTheme = window.arenaThemes?.getLevel(battleArena, activeLv);
+    const title = document.getElementById("arenaDecorTitle");
+    if (title && currentTheme) {
+      const localizedTitle =
+        battleArena === "village"
+          ? tr("arenaVillage", currentTheme.title)
+          : battleArena === "riverfront"
+            ? tr("arenaRiverfront", currentTheme.title)
+            : tr("arenaPalace", currentTheme.title);
+      title.textContent = `✨ ${localizedTitle} · Lv.${activeLv} ${tr("profAutoTheme", "Auto Theme")}`;
+    }
+    const next = info.isMax ? null : window.arenaThemes?.getLevel(battleArena, info.level + 1);
+    const preview = document.getElementById("arenaThemePreview");
+    if (preview && currentTheme) {
+      preview.textContent = `${currentTheme.icon} ${currentTheme.name} — ${currentTheme.description}`;
+    }
+    if (arenaLevelStatus && currentTheme) {
+      arenaLevelStatus.innerHTML =
+        `<span><strong>${currentTheme.icon} Lv.${activeLv} ${currentTheme.name}</strong>${next ? ` <span class="als-next">• Next: Lv.${info.level + 1} ${next.icon} ${next.name}</span>` : ` <span class="als-next">• ${tr("profMaxTheme", "🏆 Max Theme!")}</span>`}</span>`;
+    }
+  }
+  window.onDiwaliLangChange = () => renderPlayerProfile();
+
   // --- Team Battle Helpers (100% Health, Teams, Damage & AI) ---
   function createFighter(team, isPlayer, x, y, index) {
     const isEnemy = team !== battlePlayerTeam;
+    const myRank = getRankInfo(battleProfile.wins);
     const readableName = isPlayer
       ? (customPlayerName || "YOU")
       : isEnemy
@@ -1064,6 +1209,7 @@
       team, // "saffron" (ORANGE) | "cyan" (BLUE)
       isPlayer,
       gender: isPlayer ? battlePlayerChar : (index % 2 === 1 ? "girl" : "boy"),
+      level: isPlayer ? myRank.level : 1,
       name: readableName,
       x,
       y: clampGroundY(y),
@@ -1109,6 +1255,7 @@
   }
 
   function disconnectOnline() {
+    window.roomVoiceChat?.stop();
     if (netEventSource) {
       netEventSource.close();
       netEventSource = null;
@@ -1142,15 +1289,26 @@
       if (msg.type === "waiting") {
         roomStatus.textContent = "Waiting for 2nd device to join...";
       } else if (msg.type === "ready") {
-        roomStatus.textContent = "Connected! Starting match...";
+        roomStatus.textContent = "Connected! Starting Best-of-3 match...";
         netRoundId = 1;
-        startTeamBattle(true);
+        startTeamBattle(true, true);
+        window.roomVoiceChat?.start({
+          role: netRole,
+          sendNet,
+          onToast: (txt, ms) => showToast(txt, ms || 2400),
+        });
+      } else if (msg.type === "rtc" && onlineMode) {
+        window.roomVoiceChat?.handleSignal(msg);
       } else if (msg.type === "rematch") {
-        // Sync both devices to the exact same new round ID & fresh 100% HP!
+        // Sync both devices to the exact same new round ID & fresh 200 HP!
         if (typeof msg.roundId === "number") netRoundId = msg.roundId;
         else netRoundId++;
+        if (typeof msg.saffronWins === "number") saffronWins = msg.saffronWins;
+        if (typeof msg.cyanWins === "number") cyanWins = msg.cyanWins;
+        if (typeof msg.matchRound === "number") matchRound = msg.matchRound;
+        matchOver = Boolean(msg.resetSeries) ? false : matchOver;
         clearAutoRematch();
-        startTeamBattle(true);
+        startTeamBattle(true, Boolean(msg.resetSeries));
       } else if (msg.type === "move" && onlineMode) {
         if (typeof msg.roundId === "number" && msg.roundId !== netRoundId) return;
         const opp = fighters.find((f) => !f.isPlayer);
@@ -1160,6 +1318,7 @@
           opp.facing = msg.facing || opp.facing;
           opp.moving = Boolean(msg.moving);
           if (typeof msg.name === "string" && msg.name.trim()) opp.name = msg.name.trim().slice(0, 14);
+          if (typeof msg.level === "number" && msg.level >= 1) opp.level = Math.min(99, Math.round(msg.level));
           if (msg.gender === "girl" || msg.gender === "boy") opp.gender = msg.gender;
           // Keep opponent HP strictly synced to the opponent's authoritative value!
           if (typeof msg.hp === "number" && !opp.dead && msg.hp < opp.hp) {
@@ -1168,6 +1327,7 @@
             if (opp.hp <= 0) {
               opp.dead = true;
               opp.ghostY = 0;
+              audio.playDeathVoice();
               updateBattleScoreboard();
             }
           }
@@ -1197,6 +1357,7 @@
               msg.weaponIcon || "💥"
             );
             audio.playCartoonKO();
+            audio.playDeathVoice();
             updateBattleScoreboard();
           }
         }
@@ -1296,20 +1457,26 @@
           // Host triggers synchronized start for BOTH devices on exact same roundId!
           if (netRole === "host") {
             netRoundId++;
-            sendNet({ type: "rematch", roundId: netRoundId });
-            startTeamBattle(true);
+            sendNet({
+              type: "rematch",
+              roundId: netRoundId,
+              resetSeries: false,
+              saffronWins,
+              cyanWins,
+              matchRound,
+            });
+            startTeamBattle(true, false);
           } else {
-            // Guest waits briefly (or auto-starts if host packet delayed)
-            if (autoRestartText) autoRestartText.textContent = "Starting synchronized round...";
+            if (autoRestartText) autoRestartText.textContent = "Starting next round...";
             battleEndShowTimer = setTimeout(() => {
-              if (battleMode && !battleActive && onlineMode) {
+              if (battleMode && !battleActive && onlineMode && !matchOver) {
                 netRoundId++;
-                startTeamBattle(true);
+                startTeamBattle(true, false);
               }
             }, 900);
           }
         } else {
-          startTeamBattle(false);
+          startTeamBattle(false, false);
         }
       } else if (autoRestartText) {
         autoRestartText.textContent = `New game starts in ${autoRematchSeconds}s...`;
@@ -1382,11 +1549,28 @@
     }
   }
 
-  function startTeamBattle(isOnlineMatch = false) {
+  function updateSeriesUI() {
+    if (seriesScoreEl) seriesScoreEl.textContent = `${saffronWins} - ${cyanWins}`;
+    if (roundLabelEl) {
+      const isFinal = saffronWins === 1 && cyanWins === 1;
+      roundLabelEl.textContent = isFinal ? "FINAL R3" : `R${Math.min(3, matchRound)}`;
+      roundLabelEl.classList.toggle("final", isFinal);
+    }
+  }
+
+  function startTeamBattle(isOnlineMatch = false, resetSeries = false) {
+    window.familyMilan?.stop();
     clearAutoRematch();
     clearBattleCountdown();
     battlePaused = false;
     battleElapsed = 0;
+    if (resetSeries || matchOver) {
+      saffronWins = 0;
+      cyanWins = 0;
+      matchRound = 1;
+      matchOver = false;
+    }
+    updateSeriesUI();
     if (matchClockEl) matchClockEl.textContent = "00:00";
     battlePauseOverlay?.classList.add("hidden");
     if (!isOnlineMatch && onlineMode) disconnectOnline();
@@ -1400,7 +1584,9 @@
     charPicker?.classList.add("hidden");
     personControls.classList.remove("hidden");
     battleSetupOverlay.classList.add("hidden");
+    battleHelpOverlay?.classList.add("hidden");
     battleEndOverlay.classList.add("hidden");
+    levelUpBanner?.classList.add("hidden-pane");
     koOverlay.classList.add("hidden");
     battleScoreboard.classList.remove("hidden");
     document.getElementById("colorBar")?.classList.add("hidden");
@@ -1583,6 +1769,7 @@
     killFeed.classList.add("hidden");
     killFeed.innerHTML = "";
     battleSetupOverlay.classList.add("hidden");
+    battleHelpOverlay?.classList.add("hidden");
     battleEndOverlay.classList.add("hidden");
     personControls.classList.add("hidden");
     charPicker?.classList.add("hidden");
@@ -1611,18 +1798,99 @@
 
     if (battleActive && (sAlive === 0 || cAlive === 0)) {
       battleActive = false;
-      const winner = sAlive > 0 ? "saffron" : "cyan";
-      const playerWon = winner === battlePlayerTeam;
-      battleEndEmoji.textContent = playerWon ? "🏆🎆" : "💥😅";
-      battleEndTitle.textContent =
-        winner === "saffron" ? "ORANGE Team Wins!" : "BLUE Team Wins!";
-      if (playerWon) window.diwaliStudio?.recordEvent("wins", 1);
+      const winnerTeam = sAlive > 0 ? "saffron" : "cyan";
+      if (winnerTeam === "saffron") saffronWins++;
+      else cyanWins++;
+
+      const winningFighter = fighters.find((f) => f.team === winnerTeam && f.isPlayer)
+        || fighters.find((f) => f.team === winnerTeam);
+      const winnerName =
+        battleTeamSize === 1 && winningFighter
+          ? winningFighter.name
+          : winnerTeam === "saffron"
+            ? "ORANGE Team"
+            : "BLUE Team";
+
+      const isMatchFinished = saffronWins >= 2 || cyanWins >= 2;
+      matchOver = isMatchFinished;
+      const playerWon = winnerTeam === battlePlayerTeam;
+      const scoreText = `${saffronWins} – ${cyanWins}`;
+      updateSeriesUI();
+
       if (battleDurationText) {
-        battleDurationText.textContent = `⏱ Match Time: ${formatClock(battleElapsed)}`;
+        battleDurationText.textContent = isMatchFinished
+          ? `Score: ${scoreText} • Time: ${formatClock(battleElapsed)}`
+          : `Series Score: ${scoreText}`;
       }
-      battleEndSub.textContent = playerWon
-        ? "શાનદાર જીત! Your team won the Diwali Firecracker Battle!"
-        : "સારો પ્રયાસ! Better luck next round — try a Rematch!";
+
+      const rematchLabelEl = rematchBtn?.querySelector(".btn-text");
+      let levelUpMsg = "";
+      if (isMatchFinished) {
+        const beforeRank = getRankInfo(battleProfile.wins);
+        if (playerWon) {
+          battleProfile.wins += 1;
+          battleProfile.streak += 1;
+          window.diwaliStudio?.recordEvent("wins", 1);
+        } else {
+          battleProfile.losses += 1;
+          battleProfile.streak = 0;
+        }
+        saveBattleProfile();
+        const afterRank = getRankInfo(battleProfile.wins);
+        const leveledUp = playerWon && afterRank.level > beforeRank.level;
+        const rankedUp = playerWon && afterRank.rank !== beforeRank.rank;
+        const myFighter = fighters.find((f) => f.isPlayer);
+        if (myFighter) myFighter.level = afterRank.level;
+
+        const newlyUnlocked = leveledUp
+          ? ARENA_DECORATIONS.find((d) => d.level === afterRank.level)
+          : null;
+        const themedUnlock = newlyUnlocked && (window.arenaThemes?.getLevel(battleArena, newlyUnlocked.level) || newlyUnlocked);
+        const unlockNote = themedUnlock ? ` • Unlocked: ${themedUnlock.icon} ${themedUnlock.name}!` : "";
+
+        if (rankedUp) {
+          levelUpMsg = `🎉 RANK UP! ${beforeRank.icon} ${beforeRank.rank} → ${afterRank.icon} ${afterRank.rank} (Lv.${afterRank.level})${unlockNote}`;
+        } else if (leveledUp) {
+          levelUpMsg = `⭐ LEVEL UP! Level ${beforeRank.level} → Level ${afterRank.level} (${afterRank.icon} ${afterRank.rank})${unlockNote}`;
+        } else if (playerWon && battleProfile.streak >= 2) {
+          levelUpMsg = `🔥 ${battleProfile.streak} Win Streak! (${afterRank.isMax ? "MAX CHAMPION" : `${afterRank.progress}/2 wins to Lv.${afterRank.level + 1}`})`;
+        }
+        renderPlayerProfile();
+
+        if (levelUpBanner) {
+          if (levelUpMsg) {
+            levelUpBanner.textContent = levelUpMsg;
+            levelUpBanner.classList.remove("hidden-pane");
+          } else {
+            levelUpBanner.classList.add("hidden-pane");
+          }
+        }
+
+        // 2-0 or 2-1 -> Match Over! Show winner's real name & ask if they want to play again!
+        battleEndEmoji.textContent = playerWon ? "🏆🎆" : "🥇💥";
+        battleEndTitle.textContent = `${winnerName} Wins! (${scoreText})`;
+        battleEndSub.textContent =
+          saffronWins === 2 && cyanWins === 0
+            ? "2–0 Clean Sweep! ફરીથી રમવું છે? Want to play again?"
+            : cyanWins === 2 && saffronWins === 0
+              ? "2–0 Clean Sweep! ફરીથી રમવું છે? Want to play again?"
+              : "Final Round Champion! ફરીથી રમવું છે? Want to play again?";
+        if (rematchLabelEl) rematchLabelEl.textContent = "✅ Yes, Play Again!";
+        if (autoRestartText) autoRestartText.textContent = "ફરી રમવા 'Yes, Play Again!' દબાવો અથવા Exit કરો.";
+      } else {
+        levelUpBanner?.classList.add("hidden-pane");
+        // 1-0 or 1-1 -> Play next round automatically after 5 seconds!
+        const isTiedFinal = saffronWins === 1 && cyanWins === 1;
+        matchRound = saffronWins + cyanWins + 1;
+        battleEndEmoji.textContent = isTiedFinal ? "🔥⚔️" : "🎯✨";
+        battleEndTitle.textContent = isTiedFinal
+          ? "1–1! FINAL ROUND!"
+          : `${winnerName} Takes Round ${saffronWins + cyanWins}!`;
+        battleEndSub.textContent = isTiedFinal
+          ? "બંને 1-1 બરાબર! હવે અંતિમ નિર્ણાયક રાઉન્ડ!"
+          : `First to 2 rounds wins! Current score: ${scoreText}`;
+        if (rematchLabelEl) rematchLabelEl.textContent = isTiedFinal ? "🔥 Start Final Round" : "▶ Next Round";
+      }
 
       spawnVictoryConfetti();
       if (battleEndShowTimer) clearTimeout(battleEndShowTimer);
@@ -1630,9 +1898,14 @@
         battleEndShowTimer = null;
         if (!battleMode) return;
         audio.playEnterChime();
-        spawnTextFirework("HAPPY DIWALI", width * 0.5, height * 0.22);
+        if (levelUpMsg && isMatchFinished) audio.playRangoliPulse?.();
+        if (isMatchFinished) {
+          spawnTextFirework("HAPPY DIWALI", width * 0.45, height * 0.22, `★ ${winnerName} WINS ★`);
+        }
         battleEndOverlay.classList.remove("hidden");
-        startAutoRematchCountdown();
+        if (!isMatchFinished) {
+          startAutoRematchCountdown();
+        }
       }, 950);
     }
   }
@@ -1725,6 +1998,7 @@
       f.koByText = `KO by ${killerLabel} ${weaponIcon}`;
       addKillFeed(killerLabel, attackerTeam || (f.team === "cyan" ? "saffron" : "cyan"), f.name, f.team, weaponIcon);
       audio.playCartoonKO();
+      audio.playDeathVoice();
       addSmoke(f.x, f.y - 36, 34, dir * 30, -30, 0.38);
       updateBattleScoreboard();
     }
@@ -1874,12 +2148,15 @@
     // STRICTLY Rocket, Bomb, or Big Bomb only in Battle Mode!
     if (itemType === "bomb") {
       fighter.cdBomb = WEAPON_COOLDOWNS.bomb;
+      if (fighter.isPlayer && !fromRemote) audio.playYeLe(); // ONLY thrower hears it!
       throwBattleBomb(fighter, tx, ty, false);
     } else if (itemType === "bigbomb") {
       fighter.cdBigBomb = WEAPON_COOLDOWNS.bigbomb;
+      if (fighter.isPlayer && !fromRemote) audio.playMahabombVoice(); // ONLY thrower hears it on Mahabomb!
       throwBattleBomb(fighter, tx, ty, true);
     } else {
       fighter.cdRocket = WEAPON_COOLDOWNS.rocket;
+      if (fighter.isPlayer && !fromRemote) audio.playYeLe(); // ONLY thrower hears it!
       if (!fromRemote) {
         fighter.rocketsLeft = Math.max(0, fighter.rocketsLeft - 1);
         if (fighter.rocketsLeft === 0) {
@@ -2245,6 +2522,7 @@
 
         setTimeout(() => {
           audio.playCartoonKO();
+          audio.playDeathVoice();
           if (person.dead) koOverlay.classList.remove("hidden");
         }, 950);
       } else {
@@ -2803,6 +3081,7 @@
   function update(dt) {
     if (battleMode && battlePaused) return;
     time += dt;
+    window.familyMilan?.update(dt);
     // Smooth animated transition between Night (0) and Sunset/Sanj (1)!
     const targetMix = window.diwaliSettings && window.diwaliSettings.timeMode === "sunset" ? 1 : 0;
     sunsetMix += (targetMix - sunsetMix) * Math.min(1, dt * 1.45);
@@ -3016,6 +3295,7 @@
                 facing: player.facing,
                 moving: player.moving,
                 name: player.name,
+                level: player.level || 1,
                 gender: player.gender,
               }).finally(() => {
                 moveInFlight = false;
@@ -3679,26 +3959,67 @@
 
   // --- Rendering ---
   function drawSkyAndBackdrop() {
-    const isVillage = window.diwaliSettings && window.diwaliSettings.bgStyle === "village";
+    const arenaKey = getArenaKey();
+    const isVillage = arenaKey === "village";
+    const isRiverfront = arenaKey === "riverfront";
     const lerpC = (a, b, t) => Math.round(a + (b - a) * t);
     const mixRgb = (c1, c2, t) =>
       `rgb(${lerpC(c1[0], c2[0], t)}, ${lerpC(c1[1], c2[1], t)}, ${lerpC(c1[2], c2[2], t)})`;
 
-    // Smooth blended twilight gradient transitioning gracefully from Night <-> Sunset/Sanj!
+    // Each map & level has its own distinct sky colour theme (blending smoothly Night <-> Sunset)!
+    const useLevelMood = battleMode || isBattlePreviewOpen();
+    const levelMood = useLevelMood
+      ? window.arenaThemes?.getSkyMood(arenaKey, getArenaLevel(arenaKey))
+      : null;
     const grad = ctx.createLinearGradient(0, 0, 0, horizonY + 34);
-    grad.addColorStop(0, mixRgb([3, 1, 13], [30, 26, 74], sunsetMix));
-    grad.addColorStop(0.38, mixRgb([11, 4, 36], [90, 42, 94], sunsetMix));
-    grad.addColorStop(0.7, mixRgb([28, 11, 59], [192, 86, 64], sunsetMix));
-    grad.addColorStop(0.92, mixRgb([56, 18, 66], [242, 153, 74], sunsetMix));
-    grad.addColorStop(1, mixRgb([87, 29, 60], [247, 200, 115], sunsetMix));
+    if (levelMood) {
+      grad.addColorStop(0, mixRgb(levelMood.top, [32, 24, 68], sunsetMix * 0.55));
+      grad.addColorStop(0.5, mixRgb(levelMood.mid, [118, 48, 78], sunsetMix * 0.55));
+      grad.addColorStop(1, mixRgb(levelMood.horizon, [242, 162, 82], sunsetMix * 0.55));
+    } else if (isVillage) {
+      // Warm saffron-amber & indigo evening sky over Gujarati village
+      grad.addColorStop(0, mixRgb([12, 8, 28], [42, 24, 64], sunsetMix));
+      grad.addColorStop(0.38, mixRgb([38, 14, 34], [122, 48, 56], sunsetMix));
+      grad.addColorStop(0.7, mixRgb([78, 28, 28], [208, 96, 48], sunsetMix));
+      grad.addColorStop(0.92, mixRgb([118, 48, 26], [244, 162, 68], sunsetMix));
+      grad.addColorStop(1, mixRgb([146, 68, 32], [250, 210, 118], sunsetMix));
+    } else if (isRiverfront) {
+      // Crisp deep sapphire, peacock teal & silver moonlight sky over Riverfront Ghat
+      grad.addColorStop(0, mixRgb([2, 8, 22], [18, 32, 68], sunsetMix));
+      grad.addColorStop(0.4, mixRgb([6, 24, 52], [32, 68, 108], sunsetMix));
+      grad.addColorStop(0.74, mixRgb([10, 48, 78], [58, 118, 142], sunsetMix));
+      grad.addColorStop(0.94, mixRgb([18, 76, 102], [128, 178, 192], sunsetMix));
+      grad.addColorStop(1, mixRgb([28, 104, 122], [188, 216, 214], sunsetMix));
+    } else {
+      // Royal midnight purple & gold amethyst sky for Royal Palace
+      grad.addColorStop(0, mixRgb([3, 1, 13], [30, 26, 74], sunsetMix));
+      grad.addColorStop(0.38, mixRgb([11, 4, 36], [90, 42, 94], sunsetMix));
+      grad.addColorStop(0.7, mixRgb([28, 11, 59], [192, 86, 64], sunsetMix));
+      grad.addColorStop(0.92, mixRgb([56, 18, 66], [242, 153, 74], sunsetMix));
+      grad.addColorStop(1, mixRgb([87, 29, 60], [247, 200, 115], sunsetMix));
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, horizonY + 34);
 
-    // Subtle warm golden-rose horizon atmospheric haze
+    // Map-matched atmospheric horizon haze
     const haze = ctx.createLinearGradient(0, horizonY - 120, 0, horizonY + 26);
-    haze.addColorStop(0, "rgba(255, 130, 70, 0)");
-    haze.addColorStop(0.7, "rgba(255, 118, 62, 0.14)");
-    haze.addColorStop(1, "rgba(255, 168, 78, 0.24)");
+    if (levelMood) {
+      haze.addColorStop(0, `rgba(${levelMood.haze}, 0)`);
+      haze.addColorStop(0.68, `rgba(${levelMood.haze}, 0.16)`);
+      haze.addColorStop(1, `rgba(${levelMood.haze}, 0.30)`);
+    } else if (isRiverfront) {
+      haze.addColorStop(0, "rgba(78, 205, 196, 0)");
+      haze.addColorStop(0.7, "rgba(56, 196, 212, 0.14)");
+      haze.addColorStop(1, "rgba(128, 232, 224, 0.24)");
+    } else if (isVillage) {
+      haze.addColorStop(0, "rgba(255, 160, 50, 0)");
+      haze.addColorStop(0.7, "rgba(255, 136, 42, 0.18)");
+      haze.addColorStop(1, "rgba(255, 196, 86, 0.28)");
+    } else {
+      haze.addColorStop(0, "rgba(255, 130, 70, 0)");
+      haze.addColorStop(0.7, "rgba(255, 118, 62, 0.14)");
+      haze.addColorStop(1, "rgba(255, 168, 78, 0.24)");
+    }
     ctx.fillStyle = haze;
     ctx.fillRect(0, horizonY - 120, width, 146);
 
@@ -3831,6 +4152,103 @@
       drawLantern(ln);
     }
 
+    // In Battle / Setup preview, each level renders its own complete standalone theme!
+    if (battleMode || isBattlePreviewOpen()) {
+      return;
+    }
+
+    // Map-specific background skyline: Riverfront Bridge / Village Houses / Royal Palace!
+    if (isRiverfront) {
+      // Distant illuminated city silhouette across the river
+      for (const fb of farBuildings) {
+        const topY = horizonY - Math.max(30, fb.h * 0.72) - 24;
+        ctx.fillStyle = "#082036";
+        ctx.fillRect(fb.x, topY, fb.w, fb.h + 24);
+        // Subtle turquoise & pearl city lights across the river
+        for (let wx = fb.x + 8; wx < fb.x + fb.w - 6; wx += 14) {
+          const tw = 0.5 + 0.5 * Math.sin(time * 2.5 + wx * 0.17);
+          ctx.fillStyle = wx % 28 === 0
+            ? `rgba(128, 237, 230, ${(0.55 * tw).toFixed(2)})`
+            : `rgba(255, 224, 150, ${(0.55 * tw).toFixed(2)})`;
+          ctx.fillRect(wx, topY + 10, 3, 4);
+        }
+      }
+
+      // Grand illuminated Arched Riverfront Bridge (Sabarmati-style festive span!)
+      const bridgeY = horizonY - 46;
+      const arches = Math.max(4, Math.floor(width / 170));
+      const archW = width / arches;
+      ctx.fillStyle = "#0B2942";
+      ctx.fillRect(0, bridgeY, width, 10);
+      // Glowing cyan-gold LED bridge deck strip
+      const deckGrad = ctx.createLinearGradient(0, bridgeY, width, bridgeY);
+      deckGrad.addColorStop(0, "rgba(78, 205, 196, 0.85)");
+      deckGrad.addColorStop(0.5, "rgba(255, 232, 163, 0.95)");
+      deckGrad.addColorStop(1, "rgba(78, 205, 196, 0.85)");
+      ctx.fillStyle = deckGrad;
+      ctx.fillRect(0, bridgeY - 2, width, 2.5);
+
+      for (let ai = 0; ai < arches; ai++) {
+        const ax = ai * archW;
+        const acx = ax + archW * 0.5;
+        ctx.strokeStyle = "rgba(120, 232, 228, 0.72)";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(acx, bridgeY + 4, archW * 0.42, Math.PI, 0);
+        ctx.stroke();
+
+        // Bridge pillars descending to the river
+        ctx.fillStyle = "#092238";
+        ctx.fillRect(ax - 5, bridgeY + 4, 10, 44);
+        // Subtle vertical turquoise light accent on pillar
+        ctx.fillStyle = "rgba(110, 232, 226, 0.52)";
+        ctx.fillRect(ax - 1, bridgeY + 8, 2, 34);
+      }
+
+      // Gently rippling moonlit river ribbon right along the horizon!
+      const riverTop = horizonY - 28;
+      const rGrad = ctx.createLinearGradient(0, riverTop, 0, horizonY + 8);
+      rGrad.addColorStop(0, "#0A3352");
+      rGrad.addColorStop(0.55, "#0D4D6E");
+      rGrad.addColorStop(1, "#0B3A54");
+      ctx.fillStyle = rGrad;
+      ctx.fillRect(0, riverTop, width, 34);
+
+      // Animated shimmering water ripples
+      ctx.strokeStyle = "rgba(155, 240, 240, 0.28)";
+      ctx.lineWidth = 1.2;
+      for (let ri = 0; ri < 14; ri++) {
+        const ry = riverTop + 4 + (ri % 4) * 6;
+        const rx = ((ri * 137 + time * (16 + (ri % 3) * 7)) % (width + 80)) - 40;
+        const rw = 24 + (ri % 4) * 10;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.quadraticCurveTo(rx + rw * 0.5, ry + Math.sin(time * 3 + ri) * 1.6, rx + rw, ry);
+        ctx.stroke();
+      }
+
+      // Gently gliding glowing floating water diyas across the river!
+      const floatCount = Math.max(8, Math.floor(width / 120));
+      for (let fi = 0; fi < floatCount; fi++) {
+        const fx = ((fi * (width / floatCount) + time * (10 + (fi % 3) * 4)) % (width + 60)) - 30;
+        const fy = riverTop + 10 + (fi % 3) * 6 + Math.sin(time * 2.2 + fi) * 1.4;
+        const fl = 0.72 + 0.28 * Math.sin(time * 6.5 + fi * 1.7);
+        ctx.fillStyle = `rgba(255, 200, 96, ${(0.28 * fl).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + 2, 11, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#C85A32";
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + 2, 4.8, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFF3B0";
+        ctx.beginPath();
+        ctx.arc(fx, fy - 1, 2 * fl + 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+
     // Far misty royal palace silhouette layer (depth)
     for (const fb of farBuildings) {
       const topY = horizonY - fb.h;
@@ -3859,73 +4277,185 @@
       const b = buildings[bi];
       const topY = horizonY - b.h;
       if (isVillage) {
-        // Sloped tiled village house (gaam nu ghar) + leafy neem tree + temple kalash
-        const wallH = Math.min(54, b.h * 0.82);
+        // Sloped tiled village house (gaam nu ghar) with glowing Diwali lights, windows & mandir
+        const wallH = Math.min(58, b.h * 0.88);
         const wallTop = horizonY - wallH;
-        ctx.fillStyle = bi % 2 === 0 ? "#2E1A1F" : "#251422";
-        ctx.fillRect(b.x + 4, wallTop, b.w - 8, wallH + 6);
+        const wallColors = ["#4A2721", "#3D2129", "#522E20", "#382126"];
+        ctx.fillStyle = wallColors[bi % wallColors.length];
+        ctx.fillRect(b.x + 3, wallTop, b.w - 6, wallH + 6);
 
-        // Sloped clay roof
-        ctx.fillStyle = "#5A241E";
+        // Warm ochre plaster trim band at bottom (otlo base)
+        ctx.fillStyle = "rgba(218, 152, 86, 0.24)";
+        ctx.fillRect(b.x + 3, horizonY - 8, b.w - 6, 8);
+
+        // Sloped clay naliya roof
+        const roofPeakX = b.x + b.w * 0.5;
+        const roofPeakY = wallTop - 24;
+        const roofGrad = ctx.createLinearGradient(0, roofPeakY, 0, wallTop + 2);
+        roofGrad.addColorStop(0, "#8E3A26");
+        roofGrad.addColorStop(1, "#4E1C18");
+        ctx.fillStyle = roofGrad;
         ctx.beginPath();
-        ctx.moveTo(b.x - 4, wallTop + 2);
-        ctx.lineTo(b.x + b.w * 0.5, wallTop - 22);
-        ctx.lineTo(b.x + b.w + 4, wallTop + 2);
+        ctx.moveTo(b.x - 5, wallTop + 3);
+        ctx.lineTo(roofPeakX, roofPeakY);
+        ctx.lineTo(b.x + b.w + 5, wallTop + 3);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = "rgba(255, 198, 92, 0.28)";
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.42)";
+        ctx.lineWidth = 1.3;
         ctx.stroke();
 
-        // Small village temple (mandir) with glowing kalash & saffron flag on center-left
+        // Clay tile ridges along sloped roof
+        ctx.strokeStyle = "rgba(35, 10, 10, 0.35)";
+        ctx.lineWidth = 1;
+        for (let r = 1; r <= 3; r++) {
+          const t = r / 4;
+          const ry = roofPeakY + (wallTop + 3 - roofPeakY) * t;
+          const rxL = roofPeakX - (roofPeakX - (b.x - 5)) * t;
+          const rxR = roofPeakX + (b.x + b.w + 5 - roofPeakX) * t;
+          ctx.beginPath();
+          ctx.moveTo(rxL, ry);
+          ctx.lineTo(rxR, ry);
+          ctx.stroke();
+        }
+
+        // Festive Diwali lights draped across roof edges & horizontal eave!
+        const bulbColors = ["#FFD166", "#FF5D8F", "#FF9F1C", "#4ECDC4", "#FFF3B0"];
+        const eaveCount = Math.max(5, Math.floor(b.w / 14));
+        ctx.strokeStyle = "rgba(255, 220, 130, 0.32)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 3, wallTop + 4);
+        ctx.quadraticCurveTo(roofPeakX, wallTop + 10, b.x + b.w + 3, wallTop + 4);
+        ctx.stroke();
+        for (let li = 0; li <= eaveCount; li++) {
+          const t = li / eaveCount;
+          const lx = b.x - 2 + (b.w + 4) * t;
+          const ly = wallTop + 4 + Math.sin(t * Math.PI) * 5.5;
+          const tw = 0.65 + 0.35 * Math.sin(time * 4.5 + li * 1.1 + bi * 1.7);
+          const col = bulbColors[(li + bi) % bulbColors.length];
+          ctx.fillStyle = hexToRgba(col, 0.24 * tw);
+          ctx.beginPath();
+          ctx.arc(lx, ly, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = hexToRgba(col, 0.95 * tw);
+          ctx.beginPath();
+          ctx.arc(lx, ly, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Roof-slope warm fairy lights
+        for (let si = 1; si <= 3; si++) {
+          const st = si / 4;
+          const tw = 0.65 + 0.35 * Math.sin(time * 3.8 + si + bi);
+          const pLx = b.x - 3 + (roofPeakX - (b.x - 3)) * st;
+          const pLy = wallTop + 2 + (roofPeakY - (wallTop + 2)) * st;
+          const pRx = b.x + b.w + 3 + (roofPeakX - (b.x + b.w + 3)) * st;
+          const pRy = pLy;
+          ctx.fillStyle = `rgba(255, 226, 130, ${(0.92 * tw).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(pLx, pLy, 1.6, 0, Math.PI * 2);
+          ctx.arc(pRx, pRy, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Small glowing shuttered windows (bari) on both sides of the doorway
+        const winY = wallTop + wallH * 0.36;
+        const winOffsets = b.w > 66 ? [-0.26, 0.26] : [-0.24];
+        for (const off of winOffsets) {
+          const wx = roofPeakX + b.w * off;
+          const wf = 0.72 + 0.28 * Math.sin(time * 2.8 + wx * 0.2);
+          ctx.fillStyle = `rgba(255, 196, 86, ${(0.22 * wf).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(wx, winY + 4, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 214, 118, ${(0.88 * wf).toFixed(2)})`;
+          ctx.fillRect(wx - 4, winY, 8, 9);
+          ctx.strokeStyle = "#3A1914";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(wx, winY);
+          ctx.lineTo(wx, winY + 9);
+          ctx.stroke();
+        }
+
+        // Small village temple (mandir) with glowing kalash, lights & fluttering saffron flag
         if (bi === 2) {
           const tx = b.x + b.w * 0.5;
-          ctx.fillStyle = "#3A1B1E";
-          ctx.fillRect(tx - 18, horizonY - 62, 36, 66);
-          ctx.fillStyle = "#5A241E";
+          const wave = Math.sin(time * 3.4) * 2.6;
+          ctx.fillStyle = "#5C2A24";
+          ctx.fillRect(tx - 20, horizonY - 64, 40, 68);
+          ctx.fillStyle = "#8B3626";
           ctx.beginPath();
-          ctx.moveTo(tx - 22, horizonY - 62);
-          ctx.lineTo(tx, horizonY - 102);
-          ctx.lineTo(tx + 22, horizonY - 62);
+          ctx.moveTo(tx - 25, horizonY - 64);
+          ctx.lineTo(tx, horizonY - 108);
+          ctx.lineTo(tx + 25, horizonY - 64);
           ctx.closePath();
           ctx.fill();
           ctx.strokeStyle = "#FFD166";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(tx, horizonY - 102);
-          ctx.lineTo(tx, horizonY - 122);
+          ctx.lineWidth = 1.8;
           ctx.stroke();
+          // Golden kalash & flagpole
+          ctx.beginPath();
+          ctx.moveTo(tx, horizonY - 108);
+          ctx.lineTo(tx, horizonY - 130);
+          ctx.stroke();
+          ctx.fillStyle = "#FFD166";
+          ctx.beginPath();
+          ctx.arc(tx, horizonY - 109, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          // Fluttering saffron dhaja (temple flag)
           ctx.fillStyle = "#FF6B35";
           ctx.beginPath();
-          ctx.moveTo(tx, horizonY - 121);
-          ctx.lineTo(tx + 14, horizonY - 115);
-          ctx.lineTo(tx, horizonY - 109);
+          ctx.moveTo(tx, horizonY - 129);
+          ctx.quadraticCurveTo(tx + 8, horizonY - 125 + wave, tx + 17, horizonY - 122 + wave);
+          ctx.lineTo(tx, horizonY - 116);
+          ctx.closePath();
+          ctx.fill();
+          // Glowing temple arch doorway
+          ctx.fillStyle = "rgba(255, 224, 130, 0.92)";
+          ctx.beginPath();
+          ctx.arc(tx, horizonY - 18, 8, Math.PI, 0);
+          ctx.lineTo(tx + 8, horizonY);
+          ctx.lineTo(tx - 8, horizonY);
           ctx.closePath();
           ctx.fill();
         }
 
-        // Occasional lush village tree between huts
+        // Occasional lush gently swaying neem tree between huts
         if (bi % 3 === 0) {
           const tx = b.x + b.w - 2;
-          ctx.fillStyle = "#1E110E";
-          ctx.fillRect(tx - 3, horizonY - 46, 6, 48);
-          ctx.fillStyle = sunsetMix > 0.5 ? "#2E5439" : "#153226";
+          const leafSway = Math.sin(time * 1.1 + bi) * 2.4;
+          ctx.fillStyle = "#261510";
+          ctx.fillRect(tx - 3.5, horizonY - 48, 7, 50);
+          ctx.fillStyle = sunsetMix > 0.5 ? "#356643" : "#1B4230";
           ctx.beginPath();
-          ctx.arc(tx, horizonY - 54, 22, 0, Math.PI * 2);
-          ctx.arc(tx - 14, horizonY - 44, 15, 0, Math.PI * 2);
-          ctx.arc(tx + 14, horizonY - 44, 15, 0, Math.PI * 2);
+          ctx.arc(tx + leafSway, horizonY - 56, 23, 0, Math.PI * 2);
+          ctx.arc(tx - 15 + leafSway * 0.7, horizonY - 45, 15, 0, Math.PI * 2);
+          ctx.arc(tx + 15 + leafSway * 0.7, horizonY - 45, 15, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Glowing brass eave lantern & doorway
-        const lx = b.x + b.w * 0.5;
-        ctx.fillStyle = "rgba(255, 224, 130, 0.9)";
+        // Hanging warm brass kandil lantern & arched glowing doorway
+        const kSway = Math.sin(time * 1.5 + bi * 1.3) * 2.2;
+        const lx = roofPeakX + kSway;
+        ctx.fillStyle = "rgba(255, 200, 90, 0.25)";
         ctx.beginPath();
-        ctx.arc(lx, wallTop + 6, 3.2, 0, Math.PI * 2);
+        ctx.arc(lx, wallTop + 12, 9, 0, Math.PI * 2);
         ctx.fill();
-        const dw = 10;
-        ctx.fillStyle = "rgba(255, 198, 92, 0.72)";
-        ctx.fillRect(b.x + b.w * 0.5 - dw / 2, horizonY - 18, dw, 18);
+        ctx.fillStyle = bi % 2 === 0 ? "#FFD166" : "#FF6B6B";
+        ctx.beginPath();
+        ctx.arc(lx, wallTop + 12, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        const dw = 12;
+        ctx.fillStyle = "rgba(255, 206, 108, 0.85)";
+        ctx.beginPath();
+        ctx.arc(roofPeakX, horizonY - 14, dw / 2, Math.PI, 0);
+        ctx.lineTo(roofPeakX + dw / 2, horizonY);
+        ctx.lineTo(roofPeakX - dw / 2, horizonY);
+        ctx.closePath();
+        ctx.fill();
         continue;
       }
 
@@ -4007,69 +4537,569 @@
     }
   }
 
-  function drawCourtyard() {
-    // Rich polished royal marble courtyard terrace
-    const g = ctx.createLinearGradient(0, horizonY, 0, height);
-    g.addColorStop(0, "#2C1232");
-    g.addColorStop(0.25, "#1E0C2A");
-    g.addColorStop(0.68, "#12061E");
-    g.addColorStop(1, "#080212");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, horizonY, width, height - horizonY);
+  // Gently swaying Gujarati village marigold & mango-leaf toran across the chowk backdrop
+  function drawVillageToran() {
+    const spans = Math.max(4, Math.min(7, Math.floor(width / 220)));
+    const segW = width / spans;
+    const poleTopY = horizonY - 56;
+    const poleBaseY = horizonY + 8;
 
-    // Soft shimmering reflection of the golden moon & skyline on polished terrace floor
-    const moonReflX = width * 0.82;
-    const moonRefl = ctx.createRadialGradient(moonReflX, horizonY + 55, 6, moonReflX, horizonY + 55, 190);
-    moonRefl.addColorStop(0, "rgba(255, 224, 150, 0.14)");
-    moonRefl.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = moonRefl;
     ctx.save();
-    ctx.translate(moonReflX, horizonY + 55);
-    ctx.scale(1.2, 0.45);
-    ctx.beginPath();
-    ctx.arc(0, 0, 190, 0, Math.PI * 2);
-    ctx.fill();
+    // Wooden carved village poles supporting the toran
+    for (let i = 0; i <= spans; i++) {
+      const px = i * segW;
+      ctx.fillStyle = "#3E1F14";
+      ctx.fillRect(px - 3, poleTopY, 6, poleBaseY - poleTopY);
+      ctx.fillStyle = "#FFD166";
+      ctx.beginPath();
+      ctx.arc(px, poleTopY, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Glowing warm lantern hanging near each pole on edge/alternate posts
+      if (i === 0 || i === spans || i % 2 === 0) {
+        const lSway = Math.sin(time * 1.15 + i * 1.4) * 3.5;
+        const ly = poleTopY + 18;
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px, poleTopY + 4);
+        ctx.lineTo(px + lSway, ly - 5);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255, 196, 86, 0.28)";
+        ctx.beginPath();
+        ctx.arc(px + lSway, ly, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFE599";
+        ctx.beginPath();
+        ctx.arc(px + lSway, ly, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Swaying marigold (galgota) + mango-leaf (asopalav) toran garlands
+    for (let i = 0; i < spans; i++) {
+      const x1 = i * segW;
+      const x2 = (i + 1) * segW;
+      const sway = Math.sin(time * 1.1 + i * 0.9) * 5.2;
+      const sag = 22 + Math.sin(time * 0.85 + i) * 2.5;
+      const cx = (x1 + x2) * 0.5 + sway;
+      const cy = poleTopY + sag;
+
+      // Golden cord
+      ctx.strokeStyle = "rgba(255, 214, 102, 0.62)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x1, poleTopY + 2);
+      ctx.quadraticCurveTo(cx, cy, x2, poleTopY + 2);
+      ctx.stroke();
+
+      // Leaves, marigold flowers & tiny swaying tassels along the curve
+      const items = 11;
+      for (let k = 1; k < items; k++) {
+        const t = k / items;
+        const inv = 1 - t;
+        const gx = inv * inv * x1 + 2 * inv * t * cx + t * t * x2;
+        const gy = inv * inv * (poleTopY + 2) + 2 * inv * t * cy + t * t * (poleTopY + 2);
+        const leafSway = Math.sin(time * 1.65 + k * 0.7 + i) * 2.4;
+
+        // Asopalav mango leaf every other spot
+        if (k % 2 === 1) {
+          ctx.fillStyle = "#2E7D32";
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.quadraticCurveTo(gx - 3.5 + leafSway, gy + 7, gx + leafSway * 1.3, gy + 13);
+          ctx.quadraticCurveTo(gx + 3.5 + leafSway, gy + 7, gx, gy);
+          ctx.fill();
+        }
+        // Bright marigold flower bead (saffron / yellow-gold)
+        ctx.fillStyle = k % 2 === 0 ? "#FF8C1A" : "#FFD43B";
+        ctx.beginPath();
+        ctx.arc(gx, gy + 1, k % 2 === 0 ? 3.8 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Center hanging festive bell tassel
+        if (k === Math.floor(items / 2)) {
+          ctx.strokeStyle = "rgba(255, 209, 102, 0.72)";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy + 4);
+          ctx.lineTo(gx + leafSway * 1.8, gy + 17);
+          ctx.stroke();
+          ctx.fillStyle = "#E63946";
+          ctx.beginPath();
+          ctx.arc(gx + leafSway * 1.8, gy + 19, 3.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#FFD166";
+          ctx.beginPath();
+          ctx.arc(gx + leafSway * 1.8, gy + 19, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
     ctx.restore();
+  }
 
-    // Ornate carved golden brass terrace railing edge
-    const ledge = ctx.createLinearGradient(0, horizonY, width, horizonY);
-    ledge.addColorStop(0, "rgba(255, 209, 102, 0.14)");
-    ledge.addColorStop(0.5, "rgba(255, 232, 163, 0.62)");
-    ledge.addColorStop(1, "rgba(255, 209, 102, 0.14)");
-    ctx.fillStyle = ledge;
-    ctx.fillRect(0, horizonY - 2, width, 4);
-    ctx.fillStyle = "rgba(255, 159, 28, 0.18)";
-    ctx.fillRect(0, horizonY + 2, width, 12);
+  // Level-Up Unlockable Arena Decorations (Levels 2–9) drawn behind fighters!
+  function drawArenaUnlocks() {
+    const lv = getArenaLevel();
+    if (lv < 2) return;
+    ctx.save();
 
-    // Perspective brass-inlaid marble floor tiles
-    ctx.strokeStyle = "rgba(255, 209, 102, 0.085)";
-    ctx.lineWidth = 1;
-    const cols = 12;
-    for (let i = 0; i <= cols; i++) {
-      const topX = width * (i / cols);
-      const botX = rangoliX + (topX - rangoliX) * 2.15;
+    // Lv 8: Royal Glow — twin soft pulsing aurora beams rising behind arena sides
+    if (lv >= 8) {
+      const pulse = 0.7 + 0.3 * Math.sin(time * 1.6);
+      const arenaKey = getArenaKey();
+      const c1 = arenaKey === "riverfront" ? "rgba(78, 232, 224," : arenaKey === "village" ? "rgba(255, 174, 52," : "rgba(199, 125, 255,";
+      const c2 = arenaKey === "riverfront" ? "rgba(160, 240, 255," : "rgba(255, 214, 102,";
+      for (const side of [0.16, 0.84]) {
+        const bx = width * side;
+        const bg = ctx.createLinearGradient(bx, 0, bx, horizonY + 20);
+        bg.addColorStop(0, "rgba(0,0,0,0)");
+        bg.addColorStop(0.55, `${side < 0.5 ? c1 : c2} ${(0.12 * pulse).toFixed(3)})`);
+        bg.addColorStop(1, `${side < 0.5 ? c1 : c2} ${(0.22 * pulse).toFixed(3)})`);
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.moveTo(bx - 22, horizonY + 12);
+        ctx.lineTo(bx - 78, 0);
+        ctx.lineTo(bx + 78, 0);
+        ctx.lineTo(bx + 22, horizonY + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Lv 7: Sky Canopy — glowing arched golden festival fairy-light canopy across the horizon
+    if (lv >= 7) {
+      const canopyY = Math.max(46, horizonY * 0.42);
+      ctx.strokeStyle = "rgba(255, 214, 102, 0.36)";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(topX, horizonY);
-      ctx.lineTo(botX, height);
+      ctx.moveTo(0, canopyY + 28);
+      ctx.quadraticCurveTo(width * 0.5, canopyY - 26, width, canopyY + 28);
+      ctx.stroke();
+      const bulbs = Math.max(14, Math.floor(width / 56));
+      const bCols = ["#FFD166", "#FF5D8F", "#4ECDC4", "#FFF3B0"];
+      for (let i = 1; i < bulbs; i++) {
+        const t = i / bulbs;
+        const inv = 1 - t;
+        const x = width * t;
+        const y = inv * inv * (canopyY + 28) + 2 * inv * t * (canopyY - 26) + t * t * (canopyY + 28);
+        const tw = 0.65 + 0.35 * Math.sin(time * 4.2 + i * 0.9);
+        const col = bCols[i % bCols.length];
+        ctx.fillStyle = hexToRgba(col, 0.25 * tw);
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = hexToRgba(col, 0.95 * tw);
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Lv 2: Side Torans — festive hanging marigold drapes on left & right arena edges
+    if (lv >= 2) {
+      for (const isLeft of [true, false]) {
+        const anchorX = isLeft ? 0 : width;
+        const innerX = isLeft ? Math.min(130, width * 0.16) : width - Math.min(130, width * 0.16);
+        const sway = Math.sin(time * 1.4 + (isLeft ? 0 : 1.7)) * 4;
+        const topY = horizonY - 82;
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.6)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(anchorX, topY - 12);
+        ctx.quadraticCurveTo((anchorX + innerX) * 0.5 + sway, topY + 24, innerX, topY + 6);
+        ctx.stroke();
+        for (let k = 1; k <= 6; k++) {
+          const t = k / 7;
+          const inv = 1 - t;
+          const gx = inv * inv * anchorX + 2 * inv * t * ((anchorX + innerX) * 0.5 + sway) + t * t * innerX;
+          const gy = inv * inv * (topY - 12) + 2 * inv * t * (topY + 24) + t * t * (topY + 6);
+          ctx.fillStyle = k % 2 === 0 ? "#FF8C1A" : "#FFD43B";
+          ctx.beginPath();
+          ctx.arc(gx, gy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Lv 3: Hanging Kandils — swaying geometric diamond star lanterns in upper corners
+    if (lv >= 3) {
+      const kSpots = [
+        { x: Math.max(58, width * 0.08), len: 42, col: "#FF4D8D" },
+        { x: Math.min(width - 58, width * 0.92), len: 42, col: "#4ECDC4" },
+      ];
+      kSpots.forEach((k, idx) => {
+        const sway = Math.sin(time * 1.25 + idx * 2.1) * 6;
+        const kx = k.x + sway;
+        const ky = Math.max(76, horizonY * 0.34);
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(k.x, 0);
+        ctx.lineTo(kx, ky - 14);
+        ctx.stroke();
+        const glow = ctx.createRadialGradient(kx, ky, 2, kx, ky, 32);
+        glow.addColorStop(0, hexToRgba(k.col, 0.42));
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 32, 0, Math.PI * 2);
+        ctx.fill();
+        // Diamond kandil body
+        ctx.fillStyle = k.col;
+        ctx.strokeStyle = "#FFF3B0";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(kx, ky - 15);
+        ctx.lineTo(kx + 12, ky);
+        ctx.lineTo(kx, ky + 15);
+        ctx.lineTo(kx - 12, ky);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Tassel
+        ctx.strokeStyle = "#FFD166";
+        ctx.beginPath();
+        ctx.moveTo(kx, ky + 15);
+        ctx.lineTo(kx + sway * 0.4, ky + 28);
+        ctx.stroke();
+      });
+    }
+
+    // Lv 4: Petal Shower — softly drifting marigold & rose petals across the arena
+    if (lv >= 4) {
+      const pCols = ["#FF8C1A", "#FF4D8D", "#FFD43B", "#FFB703"];
+      for (let i = 0; i < 16; i++) {
+        const py = ((time * (22 + (i % 4) * 5) + i * 53) % (height - 40));
+        const px = ((i * 97 + Math.sin(time * 0.9 + i * 1.4) * 34) % width + width) % width;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(time * 1.1 + i);
+        ctx.fillStyle = hexToRgba(pCols[i % pCols.length], 0.68);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4.2, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Lv 5: Rangoli Halo — rotating celestial golden sparkle ring around central rangoli
+    if (lv >= 5) {
+      ctx.save();
+      ctx.translate(rangoliX, rangoliY);
+      ctx.scale(1, 0.38);
+      ctx.rotate(time * 0.28);
+      ctx.strokeStyle = "rgba(255, 224, 130, 0.58)";
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rangoliRadius * 1.32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const sx = Math.cos(a) * rangoliRadius * 1.32;
+        const sy = Math.sin(a) * rangoliRadius * 1.32;
+        ctx.fillStyle = "#FFF3B0";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Lv 6: Corner Sparklers — gentle golden crackling sparkler fountains at both corners
+    if (lv >= 6) {
+      for (const sx of [Math.max(40, width * 0.05), Math.min(width - 40, width * 0.95)]) {
+        const sy = height - 96;
+        ctx.fillStyle = "#8D4E2A";
+        ctx.beginPath();
+        ctx.moveTo(sx - 9, sy + 16);
+        ctx.lineTo(sx, sy);
+        ctx.lineTo(sx + 9, sy + 16);
+        ctx.closePath();
+        ctx.fill();
+        for (let k = 0; k < 7; k++) {
+          const p = ((time * 1.8 + k * 0.23 + sx * 0.01) % 1);
+          const ang = -Math.PI * 0.5 + (Math.sin(k * 2.7 + sx) * 0.42);
+          const dist = p * 54;
+          const px = sx + Math.cos(ang) * dist;
+          const py = sy + Math.sin(ang) * dist + p * p * 18;
+          ctx.fillStyle = hexToRgba(k % 2 === 0 ? "#FFF3B0" : "#FF9F1C", (1 - p) * 0.9);
+          ctx.beginPath();
+          ctx.arc(px, py, 2.4 * (1 - p * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Lv 9: Champion Crown — radiant floating golden crown above the central rangoli!
+    if (lv >= 9) {
+      const cx = rangoliX;
+      const cy = rangoliY - rangoliRadius * 0.52 + Math.sin(time * 2.1) * 5;
+      const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+      aura.addColorStop(0, "rgba(255, 224, 102, 0.45)");
+      aura.addColorStop(1, "rgba(255, 190, 40, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#FFD166";
+      ctx.strokeStyle = "#FFF8D6";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, cy + 8);
+      ctx.lineTo(cx - 16, cy - 6);
+      ctx.lineTo(cx - 6, cy + 1);
+      ctx.lineTo(cx, cy - 11);
+      ctx.lineTo(cx + 6, cy + 1);
+      ctx.lineTo(cx + 16, cy - 6);
+      ctx.lineTo(cx + 14, cy + 8);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
     }
-    for (let r = 1; r <= 4; r++) {
-      const ry = horizonY + Math.pow(r / 4, 1.55) * (height - horizonY);
+
+    ctx.restore();
+  }
+
+  function drawCourtyard() {
+    const arenaKey = getArenaKey();
+    const isVillage = arenaKey === "village";
+    const isRiverfront = arenaKey === "riverfront";
+    const useLevelMood = battleMode || isBattlePreviewOpen();
+    const groundMood = useLevelMood ? window.arenaThemes?.getGroundMood(arenaKey, getArenaLevel()) : null;
+
+    if (groundMood) {
+      // Every level has its own distinct courtyard colour palette matching its standalone theme!
+      const lg = ctx.createLinearGradient(0, horizonY, 0, height);
+      lg.addColorStop(0, groundMood[0]);
+      lg.addColorStop(0.52, groundMood[1]);
+      lg.addColorStop(1, groundMood[2]);
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      const levelInfo = window.arenaThemes?.getLevel(arenaKey, getArenaLevel());
+      const accentCol = levelInfo?.accent || "#FFD166";
+      const edge = ctx.createLinearGradient(0, horizonY, width, horizonY);
+      edge.addColorStop(0, hexToRgba(accentCol, 0.25));
+      edge.addColorStop(0.5, hexToRgba(accentCol, 0.82));
+      edge.addColorStop(1, hexToRgba(accentCol, 0.25));
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, horizonY - 2, width, 4);
+
+      // Subtle map-matched floor geometry
+      ctx.strokeStyle = hexToRgba(accentCol, 0.13);
+      ctx.lineWidth = 1.1;
+      if (isVillage) {
+        for (const mult of [1.45, 2.05, 2.8]) {
+          ctx.beginPath();
+          ctx.ellipse(rangoliX, rangoliY, rangoliRadius * mult, rangoliRadius * mult * 0.36, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (isRiverfront) {
+        for (let s = 1; s <= 5; s++) {
+          const sy = horizonY + s * 18 + s * s * 6;
+          if (sy > height) break;
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(width, sy); ctx.stroke();
+        }
+      } else {
+        for (let i = 0; i <= 12; i++) {
+          const topX = width * (i / 12);
+          const botX = rangoliX + (topX - rangoliX) * 2.15;
+          ctx.beginPath(); ctx.moveTo(topX, horizonY); ctx.lineTo(botX, height); ctx.stroke();
+        }
+      }
+      // Subtle glowing edge lamps along the arena border
+      const edgeCount = Math.max(6, Math.floor(width / 150));
+      for (let ei = 0; ei <= edgeCount; ei++) {
+        const ex = 40 + ((width - 80) * ei) / edgeCount;
+        const fl = 0.72 + 0.28 * Math.sin(time * 5.2 + ei * 1.6);
+        ctx.fillStyle = hexToRgba(accentCol, 0.22 * fl);
+        ctx.beginPath(); ctx.arc(ex, horizonY + 6, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#FFF8D6";
+        ctx.beginPath(); ctx.arc(ex, horizonY + 5, 2.4 * fl + 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (isVillage) {
+      // Gently swaying background marigold & mango-leaf toran across the village chowk
+      drawVillageToran();
+
+      // Warm earthen terracotta Gujarati gaam no chowk courtyard
+      const vg = ctx.createLinearGradient(0, horizonY, 0, height);
+      vg.addColorStop(0, "#4B261C");
+      vg.addColorStop(0.28, "#361B17");
+      vg.addColorStop(0.7, "#211013");
+      vg.addColorStop(1, "#12070A");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      // Warm glowing otlo border edge along the houses
+      const vLedge = ctx.createLinearGradient(0, horizonY, width, horizonY);
+      vLedge.addColorStop(0, "rgba(255, 190, 96, 0.25)");
+      vLedge.addColorStop(0.5, "rgba(255, 224, 130, 0.78)");
+      vLedge.addColorStop(1, "rgba(255, 190, 96, 0.25)");
+      ctx.fillStyle = vLedge;
+      ctx.fillRect(0, horizonY - 2, width, 4);
+
+      // Warm circular flagstone chowk rings radiating from the center rangoli
+      ctx.strokeStyle = "rgba(255, 208, 128, 0.13)";
+      ctx.lineWidth = 1.2;
+      for (const mult of [1.45, 2.05, 2.8]) {
+        ctx.beginPath();
+        ctx.ellipse(rangoliX, rangoliY, rangoliRadius * mult, rangoliRadius * mult * 0.36, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Subtle radial stone seams
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(rangoliX + Math.cos(a) * rangoliRadius * 1.15, rangoliY + Math.sin(a) * rangoliRadius * 0.44);
+        ctx.lineTo(rangoliX + Math.cos(a) * width * 0.65, rangoliY + Math.sin(a) * height * 0.55);
+        ctx.stroke();
+      }
+
+      // Cozy row of tiny glowing clay diyas lining the village chowk otlo
+      const edgeDiyas = Math.max(7, Math.floor(width / 135));
+      for (let di = 0; di <= edgeDiyas; di++) {
+        const dx = 36 + ((width - 72) * di) / edgeDiyas;
+        const dy = horizonY + 8;
+        const fl = 0.72 + 0.28 * Math.sin(time * 7 + di * 1.9);
+        ctx.fillStyle = `rgba(255, 190, 75, ${(0.24 * fl).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(dx, dy - 2, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#B84A27";
+        ctx.beginPath();
+        ctx.ellipse(dx, dy + 2, 6, 2.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFF3B0";
+        ctx.beginPath();
+        ctx.arc(dx, dy - 2, 2.2 * fl + 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (isRiverfront) {
+      // Cool sapphire-slate sandstone Riverfront Ghat promenade
+      const rfg = ctx.createLinearGradient(0, horizonY, 0, height);
+      rfg.addColorStop(0, "#0E334A");
+      rfg.addColorStop(0.28, "#0A253A");
+      rfg.addColorStop(0.7, "#071829");
+      rfg.addColorStop(1, "#040E1A");
+      ctx.fillStyle = rfg;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      // Glowing turquoise-silver balustrade railing beside the river
+      const rfLedge = ctx.createLinearGradient(0, horizonY, width, horizonY);
+      rfLedge.addColorStop(0, "rgba(78, 205, 196, 0.3)");
+      rfLedge.addColorStop(0.5, "rgba(184, 248, 244, 0.8)");
+      rfLedge.addColorStop(1, "rgba(78, 205, 196, 0.3)");
+      ctx.fillStyle = rfLedge;
+      ctx.fillRect(0, horizonY - 2, width, 4);
+
+      // Ghat stone steps horizontal sheen lines + subtle silver reflection
+      ctx.strokeStyle = "rgba(128, 232, 224, 0.14)";
+      ctx.lineWidth = 1.2;
+      for (let s = 1; s <= 5; s++) {
+        const sy = horizonY + s * 18 + s * s * 6;
+        if (sy > height) break;
+        ctx.beginPath();
+        ctx.moveTo(0, sy);
+        ctx.lineTo(width, sy);
+        ctx.stroke();
+      }
+      // Subtle animated water-reflection shimmer across the promenade
+      const rWave = ctx.createRadialGradient(width * 0.5, horizonY + 42, 10, width * 0.5, horizonY + 42, width * 0.45);
+      rWave.addColorStop(0, `rgba(78, 224, 216, ${(0.1 + 0.04 * Math.sin(time * 2.2)).toFixed(3)})`);
+      rWave.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rWave;
+      ctx.fillRect(0, horizonY, width, 160);
+
+      // Glowing glass lanterns along the Riverfront promenade railing
+      const lamps = Math.max(6, Math.floor(width / 160));
+      for (let li = 0; li <= lamps; li++) {
+        const lx = 44 + ((width - 88) * li) / lamps;
+        const fl = 0.78 + 0.22 * Math.sin(time * 3.1 + li * 1.4);
+        ctx.fillStyle = `rgba(110, 238, 232, ${(0.22 * fl).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(lx, horizonY + 4, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#E0FBFC";
+        ctx.beginPath();
+        ctx.arc(lx, horizonY + 2, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Rich polished royal marble courtyard terrace
+      const g = ctx.createLinearGradient(0, horizonY, 0, height);
+      g.addColorStop(0, "#2C1232");
+      g.addColorStop(0.25, "#1E0C2A");
+      g.addColorStop(0.68, "#12061E");
+      g.addColorStop(1, "#080212");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      // Soft shimmering reflection of the golden moon & skyline on polished terrace floor
+      const moonReflX = width * 0.82;
+      const moonRefl = ctx.createRadialGradient(moonReflX, horizonY + 55, 6, moonReflX, horizonY + 55, 190);
+      moonRefl.addColorStop(0, "rgba(255, 224, 150, 0.14)");
+      moonRefl.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = moonRefl;
+      ctx.save();
+      ctx.translate(moonReflX, horizonY + 55);
+      ctx.scale(1.2, 0.45);
       ctx.beginPath();
-      ctx.moveTo(0, ry);
-      ctx.lineTo(width, ry);
-      ctx.stroke();
+      ctx.arc(0, 0, 190, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Ornate carved golden brass terrace railing edge
+      const ledge = ctx.createLinearGradient(0, horizonY, width, horizonY);
+      ledge.addColorStop(0, "rgba(255, 209, 102, 0.14)");
+      ledge.addColorStop(0.5, "rgba(255, 232, 163, 0.62)");
+      ledge.addColorStop(1, "rgba(255, 209, 102, 0.14)");
+      ctx.fillStyle = ledge;
+      ctx.fillRect(0, horizonY - 2, width, 4);
+      ctx.fillStyle = "rgba(255, 159, 28, 0.18)";
+      ctx.fillRect(0, horizonY + 2, width, 12);
+
+      // Perspective brass-inlaid marble floor tiles
+      ctx.strokeStyle = "rgba(255, 209, 102, 0.085)";
+      ctx.lineWidth = 1;
+      const cols = 12;
+      for (let i = 0; i <= cols; i++) {
+        const topX = width * (i / cols);
+        const botX = rangoliX + (topX - rangoliX) * 2.15;
+        ctx.beginPath();
+        ctx.moveTo(topX, horizonY);
+        ctx.lineTo(botX, height);
+        ctx.stroke();
+      }
+      for (let r = 1; r <= 4; r++) {
+        const ry = horizonY + Math.pow(r / 4, 1.55) * (height - horizonY);
+        ctx.beginPath();
+        ctx.moveTo(0, ry);
+        ctx.lineTo(width, ry);
+        ctx.stroke();
+      }
     }
+
+    if (battleMode && battleArena === 'palace') window.drawRoyalMarbleInlay?.(ctx, width, height, horizonY, rangoliX);
 
     // Grand Central Multi-Layer Lotus Rangoli
     drawRangoli();
 
+    // Non-battle celebration mode keeps extra global decorations
+    if (!battleMode && !isBattlePreviewOpen()) {
+      drawArenaUnlocks();
+    }
+
     // Subtle dark clarity veil during Team Battle so fighters, names & projectiles stand out clearly!
     if (battleMode) {
       ctx.save();
-      ctx.fillStyle = "rgba(4, 2, 12, 0.34)";
+      const skyVeil = isVillage ? "rgba(10, 5, 16, 0.22)" : isRiverfront ? "rgba(2, 10, 22, 0.24)" : "rgba(4, 2, 12, 0.34)";
+      const groundVeil = isVillage ? "rgba(10, 5, 16, 0.12)" : isRiverfront ? "rgba(2, 10, 22, 0.14)" : "rgba(4, 2, 12, 0.22)";
+      ctx.fillStyle = skyVeil;
       ctx.fillRect(0, 0, width, horizonY);
-      ctx.fillStyle = "rgba(4, 2, 12, 0.22)";
+      ctx.fillStyle = groundVeil;
       ctx.fillRect(0, horizonY, width, height - horizonY);
       ctx.restore();
     }
@@ -4155,12 +5185,21 @@
     }
     ctx.restore();
 
-    // Gentle floating golden fireflies in the festive courtyard
+    // Gentle map-matched ambient particles (gold shimmer / warm fireflies / pearl water mist)
+    const ambKey = getArenaKey();
     for (const ff of fireflies) {
       const tw = 0.25 + 0.75 * Math.sin(time * ff.speed * 1.6 + ff.phase);
       const fg = ctx.createRadialGradient(ff.x, ff.y, 0.5, ff.x, ff.y, ff.r * 5);
-      fg.addColorStop(0, `rgba(255, 232, 130, ${(0.85 * tw).toFixed(2)})`);
-      fg.addColorStop(1, "rgba(255, 160, 40, 0)");
+      if (ambKey === "riverfront") {
+        fg.addColorStop(0, `rgba(148, 248, 242, ${(0.82 * tw).toFixed(2)})`);
+        fg.addColorStop(1, "rgba(40, 180, 210, 0)");
+      } else if (ambKey === "palace") {
+        fg.addColorStop(0, `rgba(244, 198, 255, ${(0.8 * tw).toFixed(2)})`);
+        fg.addColorStop(1, "rgba(199, 125, 255, 0)");
+      } else {
+        fg.addColorStop(0, `rgba(255, 232, 130, ${(0.85 * tw).toFixed(2)})`);
+        fg.addColorStop(1, "rgba(255, 160, 40, 0)");
+      }
       ctx.fillStyle = fg;
       ctx.beginPath();
       ctx.arc(ff.x, ff.y, ff.r * 5, 0, Math.PI * 2);
@@ -4169,18 +5208,22 @@
   }
 
   function drawRangoli() {
+    const isVillage = isVillageScene();
+    const rScale = battleMode && battleArena === "palace" ? 1.4 : isVillage ? 1.16 : 1.0;
     ctx.save();
     ctx.translate(rangoliX, rangoliY);
-    ctx.scale(1, 0.38);
+    ctx.scale(rScale, 0.38 * rScale);
 
     const pulse = 1 + Math.sin(time * 1.8) * 0.025;
     ctx.scale(pulse, pulse);
 
+    if (battleMode && battleArena === 'palace') window.drawRoyalRangoliBorder?.(ctx, rangoliRadius);
+
     // Rich warm ambient aura beneath the mandala
     const rg = ctx.createRadialGradient(0, 0, rangoliRadius * 0.08, 0, 0, rangoliRadius * 1.32);
-    rg.addColorStop(0, "rgba(255, 218, 120, 0.38)");
-    rg.addColorStop(0.5, "rgba(255, 77, 141, 0.2)");
-    rg.addColorStop(0.8, "rgba(78, 205, 196, 0.08)");
+    rg.addColorStop(0, isVillage ? "rgba(255, 226, 120, 0.52)" : "rgba(255, 218, 120, 0.38)");
+    rg.addColorStop(0.5, isVillage ? "rgba(255, 77, 141, 0.28)" : "rgba(255, 77, 141, 0.2)");
+    rg.addColorStop(0.8, isVillage ? "rgba(0, 224, 180, 0.14)" : "rgba(78, 205, 196, 0.08)");
     rg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = rg;
     ctx.beginPath();
@@ -4212,7 +5255,13 @@
       ["rgba(255, 209, 102, 0.72)", "rgba(255, 107, 53, 0.68)", "rgba(255, 243, 176, 0.78)", "rgba(230, 57, 70, 0.64)", "#FFFFFF", "#FF9F1C"],
       ["rgba(56, 176, 0, 0.68)", "rgba(230, 57, 70, 0.66)", "rgba(255, 209, 102, 0.76)", "rgba(255, 159, 28, 0.66)", "#FFF3B0", "#70E000"],
     ];
-    const rt = RANGOLI_THEMES[(window.diwaliSettings?.rangoliTheme || 0) % RANGOLI_THEMES.length];
+    const arenaKey = getArenaKey();
+    const mapDefaultTheme = arenaKey === "riverfront" ? 1 : arenaKey === "palace" ? 2 : 0;
+    const themeIdx = (window.diwaliSettings?.rangoliTheme || 0) === 0 ? mapDefaultTheme : window.diwaliSettings.rangoliTheme;
+    const lvTheme = (battleMode || isBattlePreviewOpen()) ? window.arenaThemes?.getLevel(arenaKey, getArenaLevel()) : null;
+    const rt = lvTheme?.rangoli
+      ? [hexToRgba(lvTheme.rangoli[0], 0.72), hexToRgba(lvTheme.rangoli[1], 0.7), hexToRgba(lvTheme.rangoli[2], 0.76), hexToRgba(lvTheme.rangoli[3], 0.68), "#FFF3B0", lvTheme.rangoli[1]]
+      : RANGOLI_THEMES[themeIdx % RANGOLI_THEMES.length];
 
     // Outer 16-petal ring
     const petals = 16;
@@ -5190,141 +6239,36 @@
 
     ctx.save();
     ctx.translate(0, -f.knockZ - bounce);
-    if (Math.abs(f.knockAngle) > 0.01) {
-      ctx.translate(0, -26 * pScale);
-      ctx.rotate(f.knockAngle);
-      ctx.translate(0, 26 * pScale);
-    }
-    ctx.scale(f.facing * pScale, pScale);
-
-    // Flowing team scarf
-    const sw = Math.sin(time * 7 + f.walkPhase) * 3.5;
-    ctx.fillStyle = isSaffron ? "#E63946" : "#90F1EF";
-    ctx.beginPath();
-    ctx.moveTo(-4, -36);
-    ctx.quadraticCurveTo(-18, -28 + sw, -21, -16 + sw);
-    ctx.lineTo(-14, -14 + sw);
-    ctx.quadraticCurveTo(-11, -24 + sw, 2, -32);
-    ctx.closePath();
-    ctx.fill();
-
-    // Legs
-    ctx.strokeStyle = "#FFF3D6";
-    ctx.lineWidth = 6;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-4, -17);
-    ctx.lineTo(-5 - swing * 0.65, -2);
-    ctx.moveTo(4, -17);
-    ctx.lineTo(5 + swing * 0.65, -2);
-    ctx.stroke();
-
-    // Kurta body (Boy) OR festive flaring Chaniya Choli / Lehenga (Girl)!
     const isGirl = f.gender === "girl";
-    const kg = ctx.createLinearGradient(-10, -40, 10, -14);
-    if (isBurned) {
-      kg.addColorStop(0, "#FF6D00");
-      kg.addColorStop(1, "#370617");
-    } else if (isGirl) {
-      kg.addColorStop(0, isSaffron ? "#FF4D8D" : "#7B2CBF");
-      kg.addColorStop(0.55, isSaffron ? "#FF9F1C" : "#4ECDC4");
-      kg.addColorStop(1, isSaffron ? "#C9184A" : "#0077B6");
-    } else {
-      kg.addColorStop(0, kurtaTop);
-      kg.addColorStop(0.6, kurtaMid);
-      kg.addColorStop(1, kurtaBot);
+    if (window.drawRealisticPerson) {
+      window.drawRealisticPerson(ctx, {
+        time,
+        phase: f.walkPhase,
+        moving: f.moving,
+        style: isGirl ? "lehenga" : "kurta",
+        topColor: isGirl ? (isSaffron ? "#FF4D8D" : "#7B2CBF") : kurtaTop,
+        midColor: isGirl ? (isSaffron ? "#FF9F1C" : "#4ECDC4") : kurtaMid,
+        botColor: isGirl ? (isSaffron ? "#C9184A" : "#0077B6") : kurtaBot,
+        accentColor: f.isPlayer ? "#FFF3B0" : "#FFD166",
+        scarfColor: isSaffron ? "#E63946" : "#90F1EF",
+        pantColor: "#FFF3D6",
+        gajra: isGirl,
+        bindi: isGirl,
+        shawl: !isGirl,
+        headbandColor: isGirl ? null : teamColor,
+        burned: isBurned,
+        sootAlpha: f.sootTimer > 0 ? Math.min(0.5, f.sootTimer / 2.2) : 0,
+        dead: f.dead,
+        surprised: isBurned || f.knockZ > 4,
+        airborne: f.knockZ > 2,
+        reaching,
+        sparkler: true,
+        sparklerGlow: false,
+        facing: f.facing,
+        scale: pScale,
+        tilt: Math.abs(f.knockAngle) > 0.01 ? f.knockAngle : 0,
+      });
     }
-    ctx.fillStyle = kg;
-    ctx.strokeStyle = f.isPlayer ? "#FFF3B0" : "#FFE599";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    if (isGirl) {
-      // Flaring traditional lehenga skirt + fitted choli
-      ctx.moveTo(-7, -38);
-      ctx.lineTo(7, -38);
-      ctx.lineTo(8, -26);
-      ctx.lineTo(15 + Math.sin(f.walkPhase) * 2, -6);
-      ctx.lineTo(-15 + Math.sin(f.walkPhase) * 2, -6);
-      ctx.lineTo(-8, -26);
-    } else {
-      ctx.moveTo(-8, -38);
-      ctx.lineTo(8, -38);
-      ctx.lineTo(11, -14);
-      ctx.lineTo(-11, -14);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Head
-    ctx.fillStyle = "#F0B98D";
-    ctx.beginPath();
-    ctx.arc(0, -46, 8.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Hair & team headband (+ long braid, bindi & marigold gajra for Girl!)
-    ctx.fillStyle = "#241410";
-    ctx.beginPath();
-    ctx.arc(0, -48, 8.6, Math.PI * 1.05, Math.PI * 1.98);
-    ctx.fill();
-    if (isGirl) {
-      // Flowing back hair & braid
-      ctx.beginPath();
-      ctx.moveTo(-6, -47);
-      ctx.quadraticCurveTo(-13, -38, -11, -24 + sw * 0.4);
-      ctx.lineTo(-6, -24 + sw * 0.4);
-      ctx.quadraticCurveTo(-7, -36, -3, -45);
-      ctx.closePath();
-      ctx.fill();
-      // Tiny glowing flower & golden jhumka + bindi
-      ctx.fillStyle = "#FFD166";
-      ctx.beginPath();
-      ctx.arc(-6, -49, 2.4, 0, Math.PI * 2);
-      ctx.arc(-2, -41, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#FF4D6D";
-      ctx.beginPath();
-      ctx.arc(2.5, -47, 1.1, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = teamColor;
-      ctx.fillRect(-8.5, -49, 17, 2.6);
-    }
-
-    // Eyes
-    if (f.dead) {
-      ctx.strokeStyle = "#1D110E";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(1.5, -47.5);
-      ctx.lineTo(5.5, -43.5);
-      ctx.moveTo(5.5, -47.5);
-      ctx.lineTo(1.5, -43.5);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = "#1D110E";
-      ctx.beginPath();
-      ctx.arc(3.5, -45.5, 1.35, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Arm holding sparkler
-    const handX = reaching ? 18 : 11;
-    const handY = reaching ? -22 : -29;
-    ctx.strokeStyle = kurtaTop;
-    ctx.lineWidth = 4.8;
-    ctx.beginPath();
-    ctx.moveTo(6, -34);
-    ctx.lineTo(handX, handY);
-    ctx.stroke();
-
-    ctx.strokeStyle = "#CBD2E0";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(handX, handY);
-    ctx.lineTo(handX + 8, handY - 5);
-    ctx.stroke();
-
     ctx.restore();
 
     // 100% Health Bar & label above every fighter!
@@ -5332,12 +6276,17 @@
       const barW = 54;
       const barH = 7;
       const bx = -barW / 2;
-      const by = -f.knockZ - 66 * pScale;
+      const by = -f.knockZ - 76 * pScale;
 
       ctx.font = "700 10px 'Outfit', sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = f.isPlayer ? "#FFF3B0" : teamColor;
-      ctx.fillText(f.isPlayer ? `★ ${f.name} (${Math.round(f.hp)})` : `${f.name} (${Math.round(f.hp)})`, 0, by - 5);
+      const fighterLabel = f.isPlayer
+        ? `★ ${f.name} • Lv.${f.level || 1} (${Math.round(f.hp)})`
+        : onlineMode
+          ? `${f.name} • Lv.${f.level || 1} (${Math.round(f.hp)})`
+          : `${f.name} (${Math.round(f.hp)})`;
+      ctx.fillText(fighterLabel, 0, by - 5);
 
       ctx.fillStyle = "rgba(10, 6, 18, 0.85)";
       roundRect(ctx, bx - 1, by - 1, barW + 2, barH + 2, 4);
@@ -5420,190 +6369,34 @@
 
     // Lift and gently rotate when thrown off by an atom bomb!
     ctx.translate(0, -person.knockZ - bounce - hopLift);
-    if (!isPartner && Math.abs(person.knockAngle) > 0.01) {
-      ctx.translate(0, -28 * pScale);
-      ctx.rotate(person.knockAngle);
-      ctx.translate(0, 28 * pScale);
+    if (window.drawRealisticPerson) {
+      window.drawRealisticPerson(ctx, {
+        time,
+        phase: person.walkPhase + (isPartner ? 0.8 : 0),
+        moving: person.moving,
+        style: isGirl ? "lehenga" : "kurta",
+        topColor: isGirl ? "#FF4D8D" : "#FF9F1C",
+        midColor: isGirl ? "#C9184A" : "#FF6B35",
+        botColor: isGirl ? "#7B2CBF" : "#C83E25",
+        accentColor: "#FFE599",
+        scarfColor: isGirl ? "#4ECDC4" : "#E63946",
+        pantColor: hasSoot ? "#C4B5A2" : "#FFF3D6",
+        gajra: isGirl,
+        bindi: isGirl,
+        shawl: !isGirl,
+        burned: isBurned,
+        sootAlpha: hasSoot ? Math.min(0.6, person.sootTimer / 2.2) : 0,
+        dead: !isPartner && person.dead,
+        surprised: isBurned || person.knockZ > 4,
+        airborne: person.knockZ > 2,
+        reaching,
+        sparkler: true,
+        sparklerGlow: true,
+        facing: person.facing,
+        scale: pScale,
+        tilt: !isPartner && Math.abs(person.knockAngle) > 0.01 ? person.knockAngle : 0,
+      });
     }
-
-    ctx.scale(person.facing * pScale, pScale);
-
-    // Flowing festive dupatta/scarf trailing behind
-    const scarfWave = Math.sin(time * 7 + person.walkPhase) * 4;
-    ctx.fillStyle = hasSoot ? "#7B2B2E" : isGirl ? "#4ECDC4" : "#E63946";
-    ctx.beginPath();
-    ctx.moveTo(-4, -36);
-    ctx.quadraticCurveTo(-18, -28 + scarfWave, -22, -16 + scarfWave);
-    ctx.lineTo(-15, -13 + scarfWave);
-    ctx.quadraticCurveTo(-12, -24 + scarfWave, 2, -32);
-    ctx.closePath();
-    ctx.fill();
-
-    // Legs (cream festive pajama / tucked gently beneath lehenga for Girl)
-    ctx.strokeStyle = hasSoot ? "#C4B5A2" : "#FFF3D6";
-    ctx.lineWidth = isGirl ? 4.8 : 6.2;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-4, isGirl ? -12 : -17);
-    ctx.lineTo(-5 - swing * 0.55, -2);
-    ctx.moveTo(4, isGirl ? -12 : -17);
-    ctx.lineTo(5 + swing * 0.55, -2);
-    ctx.stroke();
-
-    // Dynamic flailing limbs while hurled through the air by Big Bomb!
-    const airborne = person.knockZ > 2;
-    const armFlail = airborne ? -16 + Math.sin(time * 24) * 6 : 0;
-
-    // Back arm
-    ctx.strokeStyle = isBurned ? "#FF5400" : isGirl ? "#E03A7C" : "#D96A1B";
-    ctx.lineWidth = 4.6;
-    ctx.beginPath();
-    ctx.moveTo(-5, -35);
-    ctx.lineTo(-9 + swing * 0.45 - (airborne ? 8 : 0), -23 + armFlail);
-    ctx.stroke();
-
-    // Traditional outfit: Saffron Kurta (Boy) OR Flaring Magenta & Gold Chaniya Choli (Girl!)
-    const outfitGrad = ctx.createLinearGradient(-12, -40, 12, -6);
-    if (isBurned) {
-      outfitGrad.addColorStop(0, "#FF6D00");
-      outfitGrad.addColorStop(0.6, "#9D0208");
-      outfitGrad.addColorStop(1, "#370617");
-    } else if (hasSoot) {
-      outfitGrad.addColorStop(0, "#B87A35");
-      outfitGrad.addColorStop(0.6, "#7A452D");
-      outfitGrad.addColorStop(1, "#3D241C");
-    } else if (isGirl) {
-      outfitGrad.addColorStop(0, "#FF4D8D");
-      outfitGrad.addColorStop(0.45, "#C9184A");
-      outfitGrad.addColorStop(0.75, "#FF9F1C");
-      outfitGrad.addColorStop(1, "#7B2CBF");
-    } else {
-      outfitGrad.addColorStop(0, "#FF9F1C");
-      outfitGrad.addColorStop(0.6, "#FF6B35");
-      outfitGrad.addColorStop(1, "#C83E25");
-    }
-    ctx.fillStyle = outfitGrad;
-    ctx.strokeStyle = "#FFE599";
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    if (isGirl) {
-      // Flaring festive Gujarati Chaniya Choli with swaying border!
-      const sway = Math.sin(person.walkPhase) * 2.5;
-      ctx.moveTo(-7.5, -38);
-      ctx.lineTo(7.5, -38);
-      ctx.lineTo(8, -26);
-      ctx.lineTo(15.5 + sway, -6);
-      ctx.lineTo(-15.5 + sway, -6);
-      ctx.lineTo(-8, -26);
-    } else {
-      ctx.moveTo(-8, -38);
-      ctx.lineTo(8, -38);
-      ctx.lineTo(11, -14);
-      ctx.lineTo(-11, -14);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Head
-    ctx.fillStyle = "#F0B98D";
-    ctx.beginPath();
-    ctx.arc(0, -46, 8.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cartoonish soot smudge on face when singed!
-    if (hasSoot) {
-      const sootAlpha = Math.min(0.6, person.sootTimer / 2.2);
-      ctx.fillStyle = `rgba(38, 28, 24, ${sootAlpha.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.ellipse(2.5, -43.5, 4.2, 2.8, 0.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Hair, tilak / bindi, braid & marigold gajra for Girl!
-    ctx.fillStyle = "#241410";
-    ctx.beginPath();
-    ctx.arc(0, -48, 8.8, Math.PI * 1.05, Math.PI * 1.98);
-    ctx.fill();
-    if (isGirl) {
-      // Flowing dark hair braid swaying behind
-      ctx.beginPath();
-      ctx.moveTo(-6, -47);
-      ctx.quadraticCurveTo(-14, -36, -11, -22 + scarfWave * 0.45);
-      ctx.lineTo(-6, -22 + scarfWave * 0.45);
-      ctx.quadraticCurveTo(-8, -35, -3, -45);
-      ctx.closePath();
-      ctx.fill();
-      // Marigold flower hair accent & golden jhumka earring
-      ctx.fillStyle = "#FFD166";
-      ctx.beginPath();
-      ctx.arc(-6, -49.5, 2.6, 0, Math.PI * 2);
-      ctx.arc(-2.5, -40.5, 1.9, 0, Math.PI * 2);
-      ctx.fill();
-      // Red festive bindi
-      ctx.fillStyle = "#FF4D6D";
-      ctx.beginPath();
-      ctx.arc(3, -47.5, 1.15, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = "#FFD166";
-      ctx.fillRect(-2, -48, 4, 2.2);
-    }
-
-    // Eyes + surprised O-mouth (or funny X-eyes when K.O.'d by Big Bomb!)
-    ctx.fillStyle = "#1D110E";
-    if (!isPartner && person.dead) {
-      ctx.strokeStyle = "#1D110E";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(1.5, -47.5);
-      ctx.lineTo(5.5, -43.5);
-      ctx.moveTo(5.5, -47.5);
-      ctx.lineTo(1.5, -43.5);
-      ctx.stroke();
-    } else if (isBurned || person.knockZ > 4) {
-      ctx.beginPath();
-      ctx.arc(3.5, -46, 1.9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#5A1818";
-      ctx.beginPath();
-      ctx.ellipse(4.8, -41.5, 1.8, 2.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(3.5, -45.5, 1.35, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Front arm holding glowing sparkler / agarbatti stick
-    const handX = reaching ? 18 : 11;
-    const handY = reaching ? -22 : -29;
-    ctx.strokeStyle = isBurned ? "#FF5400" : isGirl ? "#FF4D8D" : "#FF9F1C";
-    ctx.lineWidth = 4.6;
-    ctx.beginPath();
-    ctx.moveTo(6, -34);
-    ctx.lineTo(handX, handY);
-    ctx.stroke();
-
-    // Glowing stick tip
-    const tipX = handX + (reaching ? 11 : 7);
-    const tipY = handY + (reaching ? 2 : -6);
-    ctx.strokeStyle = "#CBD2E0";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(handX, handY);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
-
-    const tipHalo = ctx.createRadialGradient(tipX, tipY, 0.8, tipX, tipY, 16);
-    tipHalo.addColorStop(0, "#FFFFFF");
-    tipHalo.addColorStop(0.35, "rgba(255, 224, 125, 0.9)");
-    tipHalo.addColorStop(1, "rgba(255, 140, 20, 0)");
-    ctx.fillStyle = tipHalo;
-    ctx.beginPath();
-    ctx.arc(tipX, tipY, 16, 0, Math.PI * 2);
-    ctx.fill();
-
     ctx.restore();
   }
 
@@ -5686,6 +6479,9 @@
 
     drawSkyAndBackdrop();
     drawCourtyard();
+    if (battleMode || isBattlePreviewOpen()) {
+      window.arenaThemes?.draw(ctx, width, horizonY, battleArena, getArenaLevel(), time);
+    }
 
     // Draw ground items sorted by depth (y)
     const drawList = [
@@ -5705,6 +6501,7 @@
 
     drawRockets();
     drawThrownBombs();
+    window.familyMilan?.draw(ctx);
     drawParticlesAndEffects();
     drawBattleAimCrosshair();
 
@@ -5840,10 +6637,14 @@
     if (battleMode) {
       exitTeamBattle();
     } else {
+      renderPlayerProfile();
       battleSetupOverlay.classList.remove("hidden");
     }
   });
-  cancelBattleBtn.addEventListener("click", () => battleSetupOverlay.classList.add("hidden"));
+  cancelBattleBtn.addEventListener("click", () => {
+    battleSetupOverlay.classList.add("hidden");
+    battleHelpOverlay?.classList.add("hidden");
+  });
   exitBattleBtn.addEventListener("click", exitTeamBattle);
   closeBattleEndBtn.addEventListener("click", exitTeamBattle);
 
@@ -5862,25 +6663,51 @@
     battlePauseOverlay?.classList.add("hidden");
     if (onlineMode) {
       netRoundId++;
-      sendNet({ type: "rematch", roundId: netRoundId });
-      startTeamBattle(true);
+      saffronWins = 0;
+      cyanWins = 0;
+      matchRound = 1;
+      matchOver = false;
+      sendNet({ type: "rematch", roundId: netRoundId, resetSeries: true, saffronWins: 0, cyanWins: 0, matchRound: 1 });
+      startTeamBattle(true, true);
     } else {
-      startTeamBattle(false);
+      startTeamBattle(false, true);
     }
   });
   pauseExitBattleBtn?.addEventListener("click", exitTeamBattle);
 
-  battleHelpBtn?.addEventListener("click", () => battleHelpOverlay?.classList.remove("hidden"));
-  setupHelpBtn?.addEventListener("click", () => battleHelpOverlay?.classList.remove("hidden"));
+  battleHelpBtn?.addEventListener("click", () => {
+    if (!battleHelpOverlay) return;
+    battleHelpOverlay.classList.remove("help-side");
+    battleHelpOverlay.classList.toggle("hidden");
+  });
+  setupHelpBtn?.addEventListener("click", () => {
+    if (!battleHelpOverlay) return;
+    battleHelpOverlay.classList.add("help-side");
+    battleHelpOverlay.classList.toggle("hidden");
+  });
   closeBattleHelpBtn?.addEventListener("click", () => battleHelpOverlay?.classList.add("hidden"));
-  startBattleBtn.addEventListener("click", () => startTeamBattle(false));
+  startBattleBtn.addEventListener("click", () => startTeamBattle(false, true));
   rematchBtn.addEventListener("click", () => {
+    const reset = matchOver;
     if (onlineMode) {
       netRoundId++;
-      sendNet({ type: "rematch", roundId: netRoundId });
-      startTeamBattle(true);
+      if (reset) {
+        saffronWins = 0;
+        cyanWins = 0;
+        matchRound = 1;
+        matchOver = false;
+      }
+      sendNet({
+        type: "rematch",
+        roundId: netRoundId,
+        resetSeries: reset,
+        saffronWins,
+        cyanWins,
+        matchRound,
+      });
+      startTeamBattle(true, reset);
     } else {
-      startTeamBattle(false);
+      startTeamBattle(false, reset);
     }
   });
 
@@ -5911,6 +6738,23 @@
     btn.addEventListener("click", () => {
       battleTeamSize = Number(btn.dataset.size) || 2;
       sizeChoiceBtns.forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  arenaChoiceBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.dataset.arena;
+      battleArena = VALID_ARENAS.includes(val) ? val : "village";
+      try { localStorage.setItem("diwali_battle_arena_v1", battleArena); } catch {}
+      arenaChoiceBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      const msg =
+        battleArena === "riverfront"
+          ? "🌊 Riverfront Ghat Arena Selected!"
+          : battleArena === "palace"
+            ? "🏰 Royal Palace Arena Selected!"
+            : "🏘️ Gujarati Village Arena Selected!";
+      renderPlayerProfile();
+      showToast(msg);
     });
   });
 
@@ -5975,11 +6819,25 @@
           personTriggerLight();
         } else if (!battleEndOverlay.classList.contains("hidden")) {
           if (onlineMode) {
+            const reset = matchOver;
             netRoundId++;
-            sendNet({ type: "rematch", roundId: netRoundId });
-            startTeamBattle(true);
+            if (reset) {
+              saffronWins = 0;
+              cyanWins = 0;
+              matchRound = 1;
+              matchOver = false;
+            }
+            sendNet({
+              type: "rematch",
+              roundId: netRoundId,
+              resetSeries: reset,
+              saffronWins,
+              cyanWins,
+              matchRound,
+            });
+            startTeamBattle(true, reset);
           } else {
-            startTeamBattle(false);
+            startTeamBattle(false, matchOver);
           }
         }
       } else if (person.dead) {
@@ -6053,6 +6911,10 @@
     pointerX = e.clientX - rect.left;
     pointerY = e.clientY - rect.top;
 
+    if (window.familyMilan?.active && !battleMode && window.familyMilan.handleTap(pointerX, pointerY)) {
+      return;
+    }
+
     // Right-click hold activates Aim Assist in Team Battle Mode!
     if (e.button === 2 && battleMode && battleActive) {
       rightMouseDown = true;
@@ -6119,7 +6981,29 @@
     },
   };
 
+  // Bind PUBG-style room voice chat controls (Mic / Speaker / Push-to-Talk V)
+  window.roomVoiceChat?.bindUI({
+    wrap: document.getElementById("voiceControls"),
+    micBtn: document.getElementById("voiceMicBtn"),
+    spkBtn: document.getElementById("voiceSpkBtn"),
+    onToast: (txt, ms) => showToast(txt, ms || 2400),
+  });
+
+  // Bind Diwali Family Get-Together mode (Hug, Share Sweets & Celebrate together!)
+  window.familyMilan?.bindUI({
+    btn: document.getElementById("familyModeBtn"),
+    bar: document.getElementById("familyBar"),
+    hugBtn: document.getElementById("famHugBtn"),
+    sweetBtn: document.getElementById("famSweetBtn"),
+    celebrateBtn: document.getElementById("famCelebrateBtn"),
+    closeBtn: document.getElementById("famCloseBtn"),
+    onToast: (txt, ms) => showToast(txt, ms || 2400),
+    onChime: () => audio.playEnterChime(),
+  });
+
   // Start!
+  renderPlayerProfile();
   resize();
+  window.familyMilan?.setLayout({ width, height, horizonY, rangoliX, rangoliY, rangoliR: rangoliRadius });
   requestAnimationFrame(loop);
 })();

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Noto+Sans+Gujarati:wght@400;600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <!-- Full-viewport interactive festival canvas -->
@@ -73,6 +73,10 @@
         <span>⚔️</span>
         <span class="btn-label" data-i18n="battleBtn">Battle</span>
       </button>
+      <button class="hud-btn family-btn" id="familyModeBtn" type="button" aria-pressed="false" title="Diwali Family Get-Together: Hug, Share Sweets & Celebrate">
+        <span>👨‍👩‍👧‍👦</span>
+        <span class="btn-label" data-i18n="familyBtn">Family</span>
+      </button>
       <button class="hud-btn person-btn" id="personModeBtn" type="button" aria-pressed="false" title="Walk with Arrow keys and light crackers with Space">
         <span>🚶</span>
         <span class="btn-label" data-i18n="personBtn">Walk</span>
@@ -113,13 +117,13 @@
   <div class="studio-overlay hidden" id="wishOverlay" role="dialog" aria-modal="true" aria-labelledby="wishModalTitle">
     <div class="studio-card" style="max-width:460px;">
       <div class="studio-header">
-        <h2 id="wishModalTitle" class="setup-title" style="margin:0;">💌 Personalized Diwali Wish</h2>
+        <h2 id="wishModalTitle" class="setup-title" style="margin:0;" data-i18n="wishTitle">💌 Personalized Diwali Wish</h2>
         <button class="exit-battle-btn" id="closeWishBtn" type="button" aria-label="Close">✕</button>
       </div>
       <div class="greeting-form">
-        <input type="text" id="wishToInput" maxlength="22" placeholder="Name (e.g. Ravi, Priya, Family)" />
-        <input type="text" id="wishFromInput" maxlength="22" placeholder="From (Your Name)" />
-        <textarea id="wishMsgInput" rows="2" maxlength="110" placeholder="Custom Diwali message (optional)..."></textarea>
+        <input type="text" id="wishToInput" maxlength="22" placeholder="Name (e.g. Ravi, Priya, Family)" data-i18n-placeholder="wishToPh" />
+        <input type="text" id="wishFromInput" maxlength="22" placeholder="From (Your Name)" data-i18n-placeholder="wishFromPh" />
+        <textarea id="wishMsgInput" rows="2" maxlength="110" placeholder="Custom Diwali message (optional)..." data-i18n-placeholder="wishMsgPh"></textarea>
         <div class="greeting-preview">
           <div class="gp-top">🪔 ✨ 🪔</div>
           <div class="gp-title" id="wpTitle">શુભ દિવાળી!</div>
@@ -129,39 +133,25 @@
         </div>
         <div class="setup-actions" style="flex-wrap:wrap;">
           <button class="enter-btn ko-btn" id="launchWishSkyBtn" type="button">
-            <span class="btn-text">🎆 Fire Name in Sky!</span>
+            <span class="btn-text" data-i18n="wishFireBtn">🎆 Fire Name in Sky!</span>
           </button>
-          <button class="hud-btn" id="saveWishPngBtn" type="button">📸 Save Card PNG</button>
+          <button class="hud-btn" id="saveWishPngBtn" type="button" data-i18n="wishSaveBtn">📸 Save Card PNG</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Sleek Audio-Only Music Bar (No video — Play/Pause, Prev, Next, Volume, Song Name!) -->
+  <!-- Sleek Audio-Only Music Bar (No default song — add your own MP3 with ＋) -->
   <div class="audio-player-bar" id="audioPlayerBar" aria-label="Diwali Music Controls">
     <button class="mb-btn" id="prevYtBtn" type="button" title="Previous">⏮</button>
     <button class="mb-btn mb-play" id="ytBarPlayBtn" type="button" title="Play / Pause">▶</button>
     <button class="mb-btn" id="nextYtBtn" type="button" title="Next">⏭</button>
-    <span class="apb-name" id="apbTrackName">Diwali Instrumental</span>
+    <span class="apb-name" id="apbTrackName">No song • Tap ＋ MP3</span>
     <span class="apb-vol-wrap" title="Music Volume">
       <span class="apb-vol-icon">🔊</span>
       <input type="range" id="musicVolSlider" min="0" max="100" value="70" aria-label="Music Volume" />
     </span>
-    <button class="mb-btn" id="addPlaylistBtn" type="button" title="Add licensed MP3 songs (up to 5)">＋</button>
-  </div>
-
-  <!-- Hidden audio-only YouTube player (never shown visually, keeps playing smoothly) -->
-  <div class="yt-music-card hidden" id="ytMusicCard" aria-label="Diwali Music Player">
-    <div class="yt-music-head">
-      <span id="ytMusicStatus">🎶 Diwali Music (Auto-Repeat)</span>
-      <div class="yt-music-btns">
-        <button class="mb-btn" id="ytTogglePlayBtn" type="button" title="Play / Pause">⏸</button>
-        <button class="mb-btn mb-close" id="ytCloseBtn" type="button" title="Close Player">✕</button>
-      </div>
-    </div>
-    <div class="yt-frame-wrap">
-      <div id="ytPlayer"></div>
-    </div>
+    <button class="mb-btn" id="addPlaylistBtn" type="button" title="Add your own MP3 songs">＋</button>
   </div>
 
   <!-- Compact Custom MP3 Music Bar (No built-in songs — add your own MP3s!) -->
@@ -177,6 +167,14 @@
     <button class="mb-btn mb-close" id="stopMusicBtn" type="button" title="Close Music Bar">✕</button>
   </div>
 
+  <!-- Floating Diwali Family Get-Together Action Bar -->
+  <div class="family-bar hidden" id="familyBar" role="toolbar" aria-label="Family Get-Together Actions">
+    <button class="fam-btn" id="famHugBtn" type="button" data-i18n="famHug">🤗 Hug</button>
+    <button class="fam-btn" id="famSweetBtn" type="button" data-i18n="famSweet">🍬 Share Sweets</button>
+    <button class="fam-btn" id="famCelebrateBtn" type="button" data-i18n="famCelebrate">✨ Celebrate</button>
+    <button class="fam-btn fam-close" id="famCloseBtn" type="button" aria-label="Close Family Mode">✕</button>
+  </div>
+
   <!-- Live interaction tip toast -->
   <div class="hint-toast hidden" id="hintToast" aria-live="polite"></div>
 
@@ -190,26 +188,31 @@
   <div class="battle-scoreboard hidden" id="battleScoreboard" aria-live="polite">
     <div class="team-pill team-saffron">
       <div class="team-meta">
-        <span class="team-label-line"><span class="team-dot"></span> ORANGE • કેસરી (<strong id="saffronAlive">1</strong>)</span>
+        <span class="team-label-line"><span class="team-dot"></span> <span data-i18n="sbOrange">ORANGE</span> (<strong id="saffronAlive">1</strong>)</span>
         <span class="team-hp-text" id="saffronHpText">200</span>
       </div>
       <div class="top-hp-bar"><div class="top-hp-fill orange" id="saffronHpFill" style="width:100%"></div></div>
     </div>
 
     <div class="sb-center">
-      <span class="vs-badge">VS</span>
+      <span class="round-pill" id="roundLabel">R1</span>
+      <span class="series-score" id="seriesScore">0 - 0</span>
       <span class="match-clock" id="matchClock">00:00</span>
     </div>
 
     <div class="team-pill team-cyan">
       <div class="team-meta">
         <span class="team-hp-text" id="cyanHpText">200</span>
-        <span class="team-label-line">(<strong id="cyanAlive">1</strong>) BLUE • વાદળી <span class="team-dot"></span></span>
+        <span class="team-label-line">(<strong id="cyanAlive">1</strong>) <span data-i18n="sbBlue">BLUE</span> <span class="team-dot"></span></span>
       </div>
       <div class="top-hp-bar"><div class="top-hp-fill blue" id="cyanHpFill" style="width:100%"></div></div>
     </div>
 
     <div class="sb-tools">
+      <div class="voice-controls hidden" id="voiceControls" aria-label="Room Voice Chat">
+        <button class="sb-icon-btn voice-btn" id="voiceMicBtn" type="button" aria-pressed="false" title="Toggle Mic (Hold V)">🔇</button>
+        <button class="sb-icon-btn voice-btn on" id="voiceSpkBtn" type="button" aria-pressed="true" title="Toggle Opponent Voice">🔊</button>
+      </div>
       <button class="sb-icon-btn" id="battleHelpBtn" type="button" title="How to Play">❓</button>
       <button class="sb-icon-btn" id="battlePauseBtn" type="button" title="Pause">⏸</button>
       <button class="exit-battle-btn" id="exitBattleBtn" type="button" title="Exit Battle Mode">✕</button>
@@ -223,12 +226,12 @@
   <div class="ko-overlay hidden" id="battlePauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="ko-card">
       <div class="ko-emoji">⏸</div>
-      <h2 class="ko-title" id="pauseTitle">Paused • વિરામ</h2>
-      <p class="ko-sub">Battle is paused. Choose an option:</p>
+      <h2 class="ko-title" id="pauseTitle" data-i18n="pauseTitle">Paused</h2>
+      <p class="ko-sub" data-i18n="pauseSub">Battle is paused. Choose an option:</p>
       <div class="setup-actions" style="flex-wrap:wrap;">
-        <button class="enter-btn ko-btn" id="resumeBattleBtn" type="button"><span class="btn-text">▶ Resume</span></button>
-        <button class="hud-btn" id="restartBattleBtn" type="button">🔄 Restart</button>
-        <button class="hud-btn" id="pauseExitBattleBtn" type="button">✕ Exit</button>
+        <button class="enter-btn ko-btn" id="resumeBattleBtn" type="button"><span class="btn-text" data-i18n="resumeBtn">▶ Resume</span></button>
+        <button class="hud-btn" id="restartBattleBtn" type="button" data-i18n="restartBtn">🔄 Restart</button>
+        <button class="hud-btn" id="pauseExitBattleBtn" type="button" data-i18n="exitBtn">✕ Exit</button>
       </div>
     </div>
   </div>
@@ -236,16 +239,16 @@
   <!-- Nana "How to Play" Popup -->
   <div class="ko-overlay hidden" id="battleHelpOverlay" role="dialog" aria-modal="true" aria-labelledby="battleHelpTitle">
     <div class="ko-card" style="max-width:430px; text-align:left;">
-      <h2 class="setup-title" id="battleHelpTitle" style="text-align:center;">❓ How to Play • કેવી રીતે રમવું</h2>
+      <h2 class="setup-title" id="battleHelpTitle" style="text-align:center;" data-i18n="helpTitle">❓ How to Play</h2>
       <ul class="tutorial-list">
-        <li><span>⌨️</span> <strong>PC Move:</strong> Arrow Keys or <strong>W A S D</strong></li>
-        <li><span>🎯</span> <strong>PC Aim &amp; Fire:</strong> Hold <strong>Right-Click</strong> to aim assist, release to shoot! (Keys <strong>1/2/3</strong> switch weapons)</li>
-        <li><span>🕹️</span> <strong>Mobile Move:</strong> Left-thumb gold <strong>Joystick</strong></li>
-        <li><span>👆</span> <strong>Mobile Fire:</strong> Drag finger on screen to aim &amp; lift to fire — or tap <strong>🔥 Fire</strong>!</li>
-        <li><span>⚡</span> <strong>Charge:</strong> 5 Rockets (10s reload) • Bomb (3.5s) • Mahabomb (8.5s)</li>
+        <li><span>⌨️</span> <span data-i18n="helpPcMove">PC Move: Arrow Keys or W A S D</span></li>
+        <li><span>🎯</span> <span data-i18n="helpPcAim">PC Aim &amp; Fire: Hold Right-Click to aim assist, release to shoot! (Keys 1/2/3 switch weapons)</span></li>
+        <li><span>🕹️</span> <span data-i18n="helpMobMove">Mobile Move: Left-thumb gold Joystick</span></li>
+        <li><span>👆</span> <span data-i18n="helpMobFire">Mobile Fire: Drag finger on screen to aim &amp; lift to fire — or tap 🔥 Fire!</span></li>
+        <li><span>⚡</span> <span data-i18n="helpCharge">Charge: 5 Rockets (10s reload) • Bomb (3.5s) • Mahabomb (8.5s)</span></li>
       </ul>
       <div style="text-align:center;">
-        <button class="enter-btn ko-btn" id="closeBattleHelpBtn" type="button"><span class="btn-text">Got it! • બરાબર</span></button>
+        <button class="enter-btn ko-btn" id="closeBattleHelpBtn" type="button"><span class="btn-text" data-i18n="gotItBtn">Got it!</span></button>
       </div>
     </div>
   </div>
@@ -253,88 +256,115 @@
   <!-- Live Battle Kill Feed (shows clearly who hit/KO'd whom) -->
   <div class="kill-feed hidden" id="killFeed" aria-live="polite"></div>
 
-  <!-- Team Battle Setup Modal (Gujarati + English Labels) -->
+  <!-- Clean, Organized Team Battle Setup Modal -->
   <div class="battle-setup-overlay hidden" id="battleSetupOverlay" role="dialog" aria-modal="true" aria-labelledby="battleSetupTitle">
-    <div class="battle-setup-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span style="width:28px;"></span>
-        <h2 id="battleSetupTitle" class="setup-title" style="margin:0;">⚔️ ટીમ યુદ્ધ • Team Battle</h2>
+    <div class="battle-setup-card setup-compact">
+      <div class="setup-head">
+        <h2 id="battleSetupTitle" class="setup-title" style="margin:0;" data-i18n="setupTitle">⚔️ Team Battle</h2>
         <button class="sb-icon-btn" id="setupHelpBtn" type="button" title="How to Play">❓</button>
       </div>
-      <p class="setup-desc">બધા પાસે <strong>200 હેલ્થ (HP)</strong> છે. સામેની ટીમને હરાવો!</p>
 
-      <div class="setup-group">
-        <span class="setup-label">તમારું નામ • Character Name</span>
-        <input type="text" id="playerNameInput" class="player-name-input" maxlength="14" placeholder="Enter name (e.g. Ravi, Priya)" aria-label="Character Name" />
+      <!-- Single Compact Player Bar (Name + Level/Rank + Progress) -->
+      <div class="profile-card compact-profile" id="playerProfileCard" aria-live="polite">
+        <div class="cp-row">
+          <input type="text" id="playerNameInput" class="player-name-input cp-name-input" maxlength="14" placeholder="Enter name" data-i18n-placeholder="namePh" aria-label="Character Name" />
+          <div class="cp-badges">
+            <span class="prof-level" id="profLevelBadge">⭐ Lv.1</span>
+            <span class="prof-rank" id="profRankBadge">🌱 Beginner</span>
+            <span class="prof-streak" id="profStreakText">🔥 0</span>
+          </div>
+        </div>
+        <div class="prof-progress-bar cp-bar">
+          <div class="prof-progress-fill" id="profProgressFill" style="width:0%"></div>
+        </div>
+        <div class="prof-foot cp-foot">
+          <span id="profPlayerName" style="display:none;">Player</span>
+          <span id="profTotalWins">Wins: 0</span>
+          <span id="profProgressCount">0/2</span>
+          <span id="profNextLevel">Next: 2 wins</span>
+        </div>
       </div>
 
-      <div class="setup-group">
-        <span class="setup-label">મોડ પસંદ કરો • Mode</span>
-        <div class="setup-choices" id="modePickChoices">
-          <button class="choice-btn active" data-mode="bot" type="button">🤖 બોટ સાથે • vs Bot</button>
-          <button class="choice-btn" data-mode="multi" type="button">🌐 2-ડિવાઇસ • Online</button>
+      <!-- Mode Switcher (Clean Segmented Tabs) -->
+      <div class="setup-choices mode-tabs" id="modePickChoices">
+        <button class="choice-btn active" data-mode="bot" type="button" data-i18n="modeBot">🤖 vs Bot</button>
+        <button class="choice-btn" data-mode="multi" type="button" data-i18n="modeMulti">🌐 2-Device Online</button>
+      </div>
+
+      <!-- Single-Row Arena Selector (3 equal columns, one clean theme line!) -->
+      <div class="setup-group compact-group">
+        <span class="setup-label" data-i18n="arenaLabel">Arena Design</span>
+        <div class="arena-grid" id="arenaPickChoices">
+          <button class="choice-btn" data-arena="palace" type="button" data-i18n="arenaPalace">🏰 Palace</button>
+          <button class="choice-btn active" data-arena="village" type="button" data-i18n="arenaVillage">🏘️ Village</button>
+          <button class="choice-btn" data-arena="riverfront" type="button" data-i18n="arenaRiverfront">🌊 Riverfront</button>
         </div>
+        <div class="arena-level-status compact-theme-line" id="arenaLevelStatus"></div>
+        <span id="arenaDecorTitle" style="display:none;"></span>
+        <span id="arenaThemePreview" style="display:none;"></span>
       </div>
 
       <div id="botSetupPane">
-        <div class="setup-group">
-          <span class="setup-label">તમારી ટીમ પસંદ કરો • Pick Team</span>
-          <div class="setup-choices" id="teamPickChoices">
-            <button class="choice-btn team-choice saffron active" data-team="saffron" type="button">🟠 કેસરી ટીમ • Orange</button>
-            <button class="choice-btn team-choice cyan" data-team="cyan" type="button">🔵 વાદળી ટીમ • Blue</button>
+        <div class="setup-2col">
+          <div class="setup-group compact-group">
+            <span class="setup-label" data-i18n="teamLabel">Pick Team</span>
+            <div class="setup-choices tight-choices" id="teamPickChoices">
+              <button class="choice-btn team-choice saffron active" data-team="saffron" type="button" data-i18n="teamOrange">🟠 Orange</button>
+              <button class="choice-btn team-choice cyan" data-team="cyan" type="button" data-i18n="teamBlue">🔵 Blue</button>
+            </div>
+          </div>
+
+          <div class="setup-group compact-group">
+            <span class="setup-label" data-i18n="charLabel">Character</span>
+            <div class="setup-choices tight-choices" id="battleCharChoices">
+              <button class="choice-btn active" data-bchar="boy" type="button" data-i18n="charBoy">👦 Boy</button>
+              <button class="choice-btn" data-bchar="girl" type="button" data-i18n="charGirl">👧 Girl</button>
+            </div>
           </div>
         </div>
 
-        <div class="setup-group">
-          <span class="setup-label">પાત્ર પસંદ કરો • Character</span>
-          <div class="setup-choices" id="battleCharChoices">
-            <button class="choice-btn active" data-bchar="boy" type="button">👦 Boy</button>
-            <button class="choice-btn" data-bchar="girl" type="button">👧 Girl</button>
-          </div>
-        </div>
-
-        <div class="setup-group">
-          <span class="setup-label">ટીમનું કદ • Team Size</span>
-          <div class="setup-choices" id="sizePickChoices">
+        <div class="setup-group compact-group">
+          <span class="setup-label" data-i18n="sizeLabel">Team Size (Best of 3)</span>
+          <div class="setup-choices tight-choices" id="sizePickChoices">
             <button class="choice-btn active" data-size="1" type="button">1 vs 1</button>
             <button class="choice-btn" data-size="2" type="button">2 vs 2</button>
             <button class="choice-btn" data-size="3" type="button">3 vs 3</button>
           </div>
         </div>
 
-        <p class="setup-hint">1 = રોકેટ • 2 = બોમ્બ • 3 = મહા બોમ્બ • Right-Click = એમ અસિસ્ટ</p>
-
-        <div class="setup-actions">
+        <div class="setup-actions compact-actions">
           <button class="enter-btn" id="startBattleBtn" type="button">
-            <span class="btn-text">⚔️ શરૂ કરો • Start</span>
+            <span class="btn-text" data-i18n="startBtn">⚔️ Start</span>
           </button>
-          <button class="hud-btn" id="cancelBattleBtn" type="button">રદ કરો • Cancel</button>
+          <button class="hud-btn" id="cancelBattleBtn" type="button" data-i18n="cancelBtn">Cancel</button>
         </div>
+        <p class="setup-hint compact-hint" data-i18n="controlsHint">1 = Rocket • 2 = Bomb • 3 = Mahabomb • Right-Click = Aim</p>
       </div>
 
       <div id="multiSetupPane" class="hidden-pane">
         <div class="multi-box">
           <button class="enter-btn multi-host-btn" id="hostRoomBtn" type="button">
-            <span class="btn-text">🏠 Create Room (Orange)</span>
+            <span class="btn-text" data-i18n="hostRoomBtn">🏠 Create Room (Orange)</span>
           </button>
 
-          <div class="multi-divider"><span>OR JOIN FRIEND</span></div>
+          <div class="multi-divider"><span data-i18n="orJoin">OR JOIN FRIEND</span></div>
 
           <div class="join-row">
-            <input type="text" id="joinCodeInput" maxlength="4" inputmode="numeric" placeholder="4-digit code" aria-label="Room Code" />
-            <button class="hud-btn join-btn" id="joinRoomBtn" type="button">Join (Blue)</button>
+            <input type="text" id="joinCodeInput" maxlength="4" inputmode="numeric" placeholder="4-digit code" data-i18n-placeholder="joinCodePh" aria-label="Room Code" />
+            <button class="hud-btn join-btn" id="joinRoomBtn" type="button" data-i18n="joinRoomBtn">Join (Blue)</button>
           </div>
 
-          <div class="room-status" id="roomStatus">Both devices must be on the same Wi-Fi!</div>
+          <div class="room-status" id="roomStatus" data-i18n="roomWifiHint">Both devices must be on the same Wi-Fi!</div>
           <div class="room-code-box hidden-pane" id="roomCodeBox">
-            <div class="room-code-label">Share this code on your 2nd device:</div>
+            <div class="room-code-label" data-i18n="roomCodeLabel">Share this code on your 2nd device:</div>
             <div class="room-code-value" id="roomCodeValue">----</div>
             <div class="room-url-hint" id="roomUrlHint"></div>
           </div>
+          <p class="voice-hint-pill">🎤 Live Voice Chat (Mic/Speaker &amp; Hold <strong>V</strong>) activates in room!</p>
         </div>
 
-        <div class="setup-actions" style="margin-top: 14px;">
-          <button class="hud-btn" id="cancelMultiBtn" type="button">Cancel</button>
+        <div class="setup-actions compact-actions" style="margin-top: 10px;">
+          <button class="hud-btn" id="cancelMultiBtn" type="button" data-i18n="cancelBtn">Cancel</button>
         </div>
       </div>
     </div>
@@ -345,14 +375,15 @@
     <div class="ko-card battle-end-card">
       <div class="ko-emoji" id="battleEndEmoji">🏆🎉</div>
       <h2 class="ko-title" id="battleEndTitle">Team Saffron Wins!</h2>
-      <p class="ko-sub" id="battleEndSub">શાનદાર જીત! Amazing Diwali battle!</p>
+      <p class="ko-sub" id="battleEndSub">Amazing Diwali battle!</p>
       <p class="match-duration-pill" id="battleDurationText">⏱ Match Time: 00:00</p>
+      <div class="levelup-banner hidden-pane" id="levelUpBanner"></div>
       <p class="setup-hint" id="autoRestartText" style="margin-bottom: 12px; color: #ffd166; font-weight: 700;"></p>
       <div class="setup-actions">
         <button class="enter-btn ko-btn" id="rematchBtn" type="button">
-          <span class="btn-text">🔄 ફરી રમો • Rematch</span>
+          <span class="btn-text" data-i18n="rematchBtn">🔄 Rematch</span>
         </button>
-        <button class="hud-btn" id="closeBattleEndBtn" type="button">Exit</button>
+        <button class="hud-btn" id="closeBattleEndBtn" type="button" data-i18n="exitPlainBtn">Exit</button>
       </div>
     </div>
   </div>
@@ -361,10 +392,10 @@
   <div class="ko-overlay hidden" id="koOverlay" role="alertdialog" aria-live="assertive">
     <div class="ko-card">
       <div class="ko-emoji">💥💫</div>
-      <h2 class="ko-title">BOOM! K.O.!</h2>
-      <p class="ko-sub">મહા બોમ્બ ફૂટી ગયો! You got blasted by the Big Bomb!</p>
+      <h2 class="ko-title" data-i18n="koTitle">BOOM! K.O.!</h2>
+      <p class="ko-sub" data-i18n="koSub">You got blasted by the Big Bomb!</p>
       <button class="enter-btn ko-btn" id="respawnBtn" type="button">
-        <span class="btn-text">✨ ફરી ઊભા થાઓ • Respawn</span>
+        <span class="btn-text" data-i18n="respawnBtn">✨ Respawn</span>
       </button>
     </div>
   </div>
@@ -412,15 +443,15 @@
   <!-- First-Time Quick Tutorial Overlay -->
   <div class="tutorial-overlay hidden" id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
     <div class="tutorial-card">
-      <h2 id="tutorialTitle" class="setup-title">🪔 Quick Guide • કેવી રીતે રમવું</h2>
+      <h2 id="tutorialTitle" class="setup-title" data-i18n="tutTitle">🪔 Quick Guide</h2>
       <ul class="tutorial-list">
-        <li><span>👆</span> Tap anywhere to fire <strong>કોઠી, ચકડી, રોકેટ &amp; સ્કાય શૉટ</strong></li>
-        <li><span>🪔</span> Tap a lit <strong>Diya</strong> again to paint its color!</li>
-        <li><span>🎨</span> Pick firework colors &amp; <strong>Sunset/Night • Village/Palace</strong> above the dock</li>
-        <li><span>⚔️</span> Try <strong>Battle</strong> (keys <strong>1/2/3</strong>, Right-Click/Drag Aim Assist, <strong>2-Device Wi-Fi</strong>!)</li>
+        <li><span>👆</span> <span data-i18n="tut1">Tap anywhere to fire Kothi, Chakadi, Rocket &amp; SkyShot</span></li>
+        <li><span>🪔</span> <span data-i18n="tut2">Tap a lit Diya again to paint its color!</span></li>
+        <li><span>🎨</span> <span data-i18n="tut3">Pick firework colors &amp; Sunset/Night • Village/Palace above the dock</span></li>
+        <li><span>⚔️</span> <span data-i18n="tut4">Try Battle (keys 1/2/3, Right-Click/Drag Aim Assist, 2-Device Wi-Fi!)</span></li>
       </ul>
       <button class="enter-btn ko-btn" id="closeTutorialBtn" type="button">
-        <span class="btn-text">Got it! • શરૂ કરો 🎉</span>
+        <span class="btn-text" data-i18n="tutCloseBtn">Got it! 🎉</span>
       </button>
     </div>
   </div>
@@ -654,9 +685,13 @@
     </div>
   </footer>
 
-  <script src="https://www.youtube.com/iframe_api" async></script>
-  <script src="audio.js?v=2"></script>
-  <script src="app.js?v=2"></script>
-  <script src="features.js?v=2"></script>
+  <script src="audio.js?v=6"></script>
+  <script src="voice.js?v=1"></script>
+  <script src="characters.js?v=3"></script>
+  <script src="family.js?v=5"></script>
+  <script src="royal-palace.js?v=2"></script>
+  <script src="arena-themes.js?v=3"></script>
+  <script src="app.js?v=21"></script>
+  <script src="features.js?v=7"></script>
 </body>
 </html>

@@ -17,6 +17,19 @@ class FestivalAudio {
     this._htmlAudio = null;
     this._customMp3s = []; // Only plays user-added songs (no built-in songs)
     this.TRACKS = [];
+    this._yeLeAudio = null;
+    this._yeLeTimer = null;
+    this._yeLeBuffer = null;
+    this._yeLeLoading = false;
+    this._mahaVoiceAudio = null;
+    this._mahaVoiceTimer = null;
+    this._mahaVoiceBuffer = null;
+    this._mahaVoiceLoading = false;
+    this._deathVoiceAudio = null;
+    this._deathVoiceTimer = null;
+    this._deathVoiceBuffer = null;
+    this._deathVoiceLoading = false;
+    this._lastDeathVoiceAt = 0;
   }
 
   init() {
@@ -32,6 +45,9 @@ class FestivalAudio {
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = 0.62;
       this.musicGain.connect(this.ctx.destination);
+      this._preloadYeLe();
+      this._preloadMahabombVoice();
+      this._preloadDeathVoice();
 
       this.noiseBuffer = this._createNoiseBuffer(2.5);
     }
@@ -525,6 +541,162 @@ class FestivalAudio {
     return this.getCurrentTrack();
   }
 
+  _preloadYeLe() {
+    if (this._yeLeLoading || this._yeLeBuffer) return;
+    this._yeLeLoading = true;
+    fetch("music/ye-le.m4a")
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+      .then((buf) => {
+        if (buf) this._yeLeBuffer = buf;
+      })
+      .catch(() => {})
+      .finally(() => {
+        this._yeLeLoading = false;
+      });
+  }
+
+  // Plays the trimmed 2-second "Ye le" meme sound ONLY locally for the thrower!
+  playYeLe() {
+    if (!this.enabled) return;
+    this.init();
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.ctx && this._yeLeBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._yeLeBuffer;
+      const g = this.ctx.createGain();
+      g.gain.value = 1.0;
+      src.connect(g).connect(this.masterGain || this.ctx.destination);
+      src.start(0, 0, Math.min(2.0, this._yeLeBuffer.duration));
+      return;
+    }
+    // Instant HTMLAudio fallback if buffer is still decoding
+    try {
+      if (!this._yeLeAudio) {
+        this._yeLeAudio = new Audio("music/ye-le.m4a");
+        this._yeLeAudio.preload = "auto";
+      }
+      if (this._yeLeTimer) clearTimeout(this._yeLeTimer);
+      this._yeLeAudio.currentTime = 0;
+      this._yeLeAudio.volume = 0.9;
+      this._yeLeAudio.play().catch(() => {});
+      this._yeLeTimer = setTimeout(() => {
+        try {
+          this._yeLeAudio.pause();
+          this._yeLeAudio.currentTime = 0;
+        } catch {}
+      }, 2000);
+    } catch {}
+  }
+
+  _preloadMahabombVoice() {
+    if (this._mahaVoiceLoading || this._mahaVoiceBuffer) return;
+    this._mahaVoiceLoading = true;
+    fetch("music/ye-aya-bhuri.m4a")
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+      .then((buf) => {
+        if (buf) this._mahaVoiceBuffer = buf;
+      })
+      .catch(() => {})
+      .finally(() => {
+        this._mahaVoiceLoading = false;
+      });
+  }
+
+  // Plays the trimmed last-1-second "Ye aya bhuri" meme sound ONLY locally for the thrower on Mahabomb!
+  playMahabombVoice() {
+    if (!this.enabled) return;
+    this.init();
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.ctx && this._mahaVoiceBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._mahaVoiceBuffer;
+      const g = this.ctx.createGain();
+      g.gain.value = 1.05;
+      src.connect(g).connect(this.masterGain || this.ctx.destination);
+      src.start(0, 0, Math.min(1.0, this._mahaVoiceBuffer.duration));
+      return;
+    }
+    try {
+      if (!this._mahaVoiceAudio) {
+        this._mahaVoiceAudio = new Audio("music/ye-aya-bhuri.m4a");
+        this._mahaVoiceAudio.preload = "auto";
+      }
+      if (this._mahaVoiceTimer) clearTimeout(this._mahaVoiceTimer);
+      this._mahaVoiceAudio.currentTime = 0;
+      this._mahaVoiceAudio.volume = 0.95;
+      this._mahaVoiceAudio.play().catch(() => {});
+      this._mahaVoiceTimer = setTimeout(() => {
+        try {
+          this._mahaVoiceAudio.pause();
+          this._mahaVoiceAudio.currentTime = 0;
+        } catch {}
+      }, 1050);
+    } catch {}
+  }
+
+  _preloadDeathVoice() {
+    if (this._deathVoiceLoading || this._deathVoiceBuffer) return;
+    this._deathVoiceLoading = true;
+    fetch("music/death-aag.m4a")
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+      .then((buf) => {
+        if (buf) this._deathVoiceBuffer = buf;
+      })
+      .catch(() => {})
+      .finally(() => {
+        this._deathVoiceLoading = false;
+      });
+  }
+
+  // Plays the trimmed last-1-second "agghhhh" death sound effect for BOTH parties on any character death!
+  playDeathVoice() {
+    if (!this.enabled) return;
+    const nowMs = Date.now();
+    if (nowMs - this._lastDeathVoiceAt < 350) return; // prevent double echo on simultaneous packets
+    this._lastDeathVoiceAt = nowMs;
+    this.init();
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.ctx && this._deathVoiceBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._deathVoiceBuffer;
+      const g = this.ctx.createGain();
+      g.gain.value = 1.05;
+      src.connect(g).connect(this.masterGain || this.ctx.destination);
+      src.start(0, 0, Math.min(1.0, this._deathVoiceBuffer.duration));
+      return;
+    }
+    try {
+      if (!this._deathVoiceAudio) {
+        this._deathVoiceAudio = new Audio("music/death-aag.m4a");
+        this._deathVoiceAudio.preload = "auto";
+      }
+      if (this._deathVoiceTimer) clearTimeout(this._deathVoiceTimer);
+      this._deathVoiceAudio.currentTime = 0;
+      this._deathVoiceAudio.volume = 0.95;
+      this._deathVoiceAudio.play().catch(() => {});
+      this._deathVoiceTimer = setTimeout(() => {
+        try {
+          this._deathVoiceAudio.pause();
+          this._deathVoiceAudio.currentTime = 0;
+        } catch {}
+      }, 1050);
+    } catch {}
+  }
+
+  setMusicVolume(v) {
+    this.musicVolume = Math.max(0, Math.min(1, Number(v) || 0));
+    if (this._htmlAudio) this._htmlAudio.volume = this.musicVolume;
+  }
+
   async startMusic(index = this.trackIndex) {
     const list = this.getPlaylist();
     if (list.length === 0) {
@@ -546,7 +718,7 @@ class FestivalAudio {
     if (track && track.url) {
       this.musicPlaying = true;
       const el = new Audio(track.url);
-      el.volume = 0.85;
+      el.volume = typeof this.musicVolume === "number" ? this.musicVolume : 0.7;
       el.onended = () => {
         if (this.musicPlaying && this.getPlaylist().length > 0) {
           this.startMusic((this.trackIndex + 1) % this.getPlaylist().length);
